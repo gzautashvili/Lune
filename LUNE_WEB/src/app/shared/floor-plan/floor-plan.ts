@@ -8,6 +8,7 @@ import {
   inject,
   input,
   model,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -26,8 +27,16 @@ export interface FloorPlanSpot {
   look: Exclude<FloorPlanTableLook, 'selected'>;
   state: string;
   pickable: boolean;
-  tag?: { text: string; tone: 'seated' | 'upcoming' | 'muted' } | null;
+  tag?: { text: string; tone: TagTone } | null;
 }
+
+export interface FloorPlanMove {
+  tableId: string;
+  positionX: number;
+  positionY: number;
+}
+
+type TagTone = 'seated' | 'upcoming' | 'muted' | 'dark';
 
 export function canPickTable(table: TableAvailability): boolean {
   return table.status === 'Free' || table.status === 'Yours';
@@ -48,10 +57,15 @@ const CELL = 36;
 const FLOOR_TOP = 36;
 const MIN_SCALE = 0.6;
 
-const TAG_TONES = {
-  seated: 'border-status-seated/50 text-[color-mix(in_oklab,var(--status-seated),black_30%)]',
-  upcoming: 'border-status-confirmed/50 text-status-confirmed',
-  muted: 'border-muted-foreground/50 text-muted-foreground',
+const MAX_CELL = 20;
+const DRAG_THRESHOLD = 4;
+
+const TAG_TONES: Record<TagTone, string> = {
+  seated:
+    'border-status-seated/50 bg-card text-[color-mix(in_oklab,var(--status-seated),black_30%)]',
+  upcoming: 'border-status-confirmed/50 bg-card text-status-confirmed',
+  muted: 'border-muted-foreground/50 bg-card text-muted-foreground',
+  dark: 'border-foreground bg-foreground px-2 text-background',
 };
 
 const STATUS_LABELS: Record<TableAvailabilityStatus, string> = {
@@ -101,6 +115,15 @@ const PLANTS = [344, 496, 706];
               </defs>
               <rect width="756" height="612" class="fill-background" />
               <rect width="756" height="612" fill="url(#lune-planks)" />
+              @if (grid()) {
+                <defs>
+                  <pattern id="lune-grid" width="36" height="36" patternUnits="userSpaceOnUse">
+                    <rect x="35.5" width="1" height="36" class="fill-foreground/7" />
+                    <rect y="35.5" width="36" height="1" class="fill-foreground/7" />
+                  </pattern>
+                </defs>
+                <rect width="756" height="612" fill="url(#lune-grid)" />
+              }
             </svg>
             <div class="absolute top-9 left-0 h-153 w-189 rounded border-6 border-foreground"></div>
 
@@ -181,6 +204,8 @@ const PLANTS = [344, 496, 706];
             <button
               type="button"
               class="absolute rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed"
+              [class.cursor-grab]="draggable()"
+              [class.touch-none]="draggable()"
               [hlmTooltip]="label"
               [style.left.px]="table.positionX * cell"
               [style.top.px]="tableTop(table)"
@@ -188,6 +213,10 @@ const PLANTS = [344, 496, 706];
               [attr.aria-pressed]="selected"
               [attr.aria-label]="label"
               (click)="choose(table)"
+              (pointerdown)="startDrag($event, table)"
+              (pointermove)="moveDrag($event)"
+              (pointerup)="endDrag()"
+              (pointercancel)="endDrag()"
             >
               @if (selected && selection() === 'ring') {
                 <span
@@ -210,7 +239,7 @@ const PLANTS = [344, 496, 706];
                 [style.top.px]="tableTop(table) + size.height + 2"
               >
                 <p
-                  class="-translate-x-1/2 rounded-full border bg-card px-1.5 py-0.5 text-xs leading-4 font-medium whitespace-nowrap"
+                  class="-translate-x-1/2 rounded-full border px-1.5 py-0.5 text-xs leading-4 font-medium whitespace-nowrap"
                   [class]="tagTones[tag.tone]"
                   [style.zoom]="1 / scale()"
                 >
@@ -244,6 +273,17 @@ export class FloorPlan {
   readonly ariaLabel = input('Tables');
   readonly selectedState = input('your table');
   readonly selection = input<'fill' | 'ring'>('fill');
+  readonly grid = input(false);
+  readonly draggable = input(false);
+  readonly tableMove = output<FloorPlanMove>();
+
+  private drag: {
+    table: FloorPlanSpot;
+    pointerX: number;
+    pointerY: number;
+    moved: boolean;
+  } | null = null;
+  private skipClick = false;
 
   protected readonly cell = CELL;
   protected readonly bottles = BOTTLES;
@@ -297,6 +337,40 @@ export class FloorPlan {
   }
 
   protected choose(table: FloorPlanSpot): void {
+    if (this.skipClick) {
+      this.skipClick = false;
+      return;
+    }
     if (table.pickable) this.selectedId.set(table.tableId);
   }
+
+  protected startDrag(event: PointerEvent, table: FloorPlanSpot): void {
+    this.skipClick = false;
+    if (!this.draggable() || !table.pickable || event.button !== 0) return;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this.drag = { table, pointerX: event.clientX, pointerY: event.clientY, moved: false };
+    this.selectedId.set(table.tableId);
+  }
+
+  protected moveDrag(event: PointerEvent): void {
+    const drag = this.drag;
+    if (!drag) return;
+    const dx = event.clientX - drag.pointerX;
+    const dy = event.clientY - drag.pointerY;
+    if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    drag.moved = true;
+    const step = CELL * this.scale();
+    const positionX = clamp(drag.table.positionX + Math.round(dx / step));
+    const positionY = clamp(drag.table.positionY + Math.round(dy / step));
+    this.tableMove.emit({ tableId: drag.table.tableId, positionX, positionY });
+  }
+
+  protected endDrag(): void {
+    if (this.drag?.moved) this.skipClick = true;
+    this.drag = null;
+  }
+}
+
+function clamp(cell: number): number {
+  return Math.min(MAX_CELL, Math.max(0, cell));
 }

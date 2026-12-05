@@ -31,12 +31,14 @@ public static class ServiceExtensions
 
         services.Configure<EmailOptions>(config.GetSection(EmailOptions.SectionName));
         services.AddScoped<EmailSender>();
+        services.AddSingleton<EmailTemplates>();
 
         services.AddScoped<AuthService>();
         services.AddScoped<ProductService>();
         services.AddScoped<CategoryService>();
         services.AddScoped<AllergenService>();
         services.AddScoped<SettingsService>();
+        services.AddScoped<BookingEmailService>();
         services.AddScoped<BookingService>();
         services.AddScoped<TableService>();
         services.AddScoped<ReviewService>();

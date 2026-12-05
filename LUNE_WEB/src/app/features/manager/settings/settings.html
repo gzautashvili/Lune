@@ -1,0 +1,314 @@
+<form id="settings-form" class="flex flex-col gap-6" novalidate (submit)="save($event)">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex flex-col gap-1">
+      <h1 class="text-3xl leading-9">Restaurant settings</h1>
+      <p class="text-sm text-muted-foreground">
+        New values apply to new bookings and changes · times are UTC
+      </p>
+    </div>
+    <button hlmBtn type="submit" [disabled]="!canSave()">
+      <ng-icon name="lucideCheck" aria-hidden="true" />
+      {{ settingsForm().submitting() ? 'Saving…' : 'Save changes' }}
+    </button>
+  </header>
+
+  @if (problem(); as problem) {
+    <div hlmAlert variant="destructive">
+      <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+      <h2 hlmAlertTitle class="font-sans">The settings couldn’t be saved</h2>
+      <p hlmAlertDescription>{{ problem }}</p>
+    </div>
+  }
+
+  @if (restaurant.settings.error()) {
+    <div hlmAlert variant="destructive">
+      <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+      <h2 hlmAlertTitle class="font-sans">The settings couldn’t be loaded</h2>
+      <p hlmAlertDescription>Reload the page to try again.</p>
+    </div>
+  } @else if (!restaurant.settings.hasValue()) {
+    <div class="h-96 animate-pulse rounded-xl bg-muted" aria-hidden="true"></div>
+  } @else {
+    <div class="grid grid-cols-12 items-start gap-6">
+      <div class="col-span-8 flex flex-col gap-6">
+        <section
+          class="flex flex-col gap-4 rounded-xl border bg-card p-6"
+          aria-labelledby="info-heading"
+        >
+          <div class="flex flex-col gap-1">
+            <h2 id="info-heading" class="font-serif text-xl leading-7 font-medium">Restaurant</h2>
+            <p class="text-sm text-muted-foreground">Shown on the website and the guest pages.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-2">
+              <label hlmLabel for="settings-name">Name</label>
+              <input
+                hlmInput
+                id="settings-name"
+                type="text"
+                placeholder="Lune"
+                aria-describedby="settings-name-error"
+                [forceInvalid]="settingsForm.name().touched() && settingsForm.name().invalid()"
+                [formField]="settingsForm.name"
+              />
+              @if (settingsForm.name().touched() && settingsForm.name().invalid()) {
+                <p id="settings-name-error" class="text-xs leading-4 text-destructive">
+                  {{ settingsForm.name().errors()[0].message }}
+                </p>
+              }
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <label hlmLabel for="settings-phone">Phone</label>
+              <div class="relative">
+                <ng-icon
+                  name="lucidePhone"
+                  size="16"
+                  class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <input
+                  hlmInput
+                  id="settings-phone"
+                  type="tel"
+                  placeholder="+995322001122"
+                  class="w-full pl-9"
+                  aria-describedby="settings-phone-error"
+                  [forceInvalid]="settingsForm.phone().touched() && settingsForm.phone().invalid()"
+                  [formField]="settingsForm.phone"
+                />
+              </div>
+              @if (settingsForm.phone().touched() && settingsForm.phone().invalid()) {
+                <p id="settings-phone-error" class="text-xs leading-4 text-destructive">
+                  {{ settingsForm.phone().errors()[0].message }}
+                </p>
+              }
+            </div>
+
+            <div class="col-span-2 flex flex-col gap-2">
+              <label hlmLabel for="settings-address">Address</label>
+              <div class="relative">
+                <ng-icon
+                  name="lucideMapPin"
+                  size="16"
+                  class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <input
+                  hlmInput
+                  id="settings-address"
+                  type="text"
+                  placeholder="14 Kote Afkhazi Street, Tbilisi 0105, Georgia"
+                  class="w-full pl-9"
+                  aria-describedby="settings-address-error"
+                  [forceInvalid]="
+                    settingsForm.address().touched() && settingsForm.address().invalid()
+                  "
+                  [formField]="settingsForm.address"
+                />
+              </div>
+              @if (settingsForm.address().touched() && settingsForm.address().invalid()) {
+                <p id="settings-address-error" class="text-xs leading-4 text-destructive">
+                  {{ settingsForm.address().errors()[0].message }}
+                </p>
+              }
+            </div>
+
+            <div class="col-span-2 flex flex-col gap-2">
+              <label hlmLabel for="settings-email">Email</label>
+              <div class="relative">
+                <ng-icon
+                  name="lucideMail"
+                  size="16"
+                  class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <input
+                  hlmInput
+                  id="settings-email"
+                  type="email"
+                  placeholder="info@lune.ge"
+                  class="w-full pl-9"
+                  aria-describedby="settings-email-error"
+                  [forceInvalid]="settingsForm.email().touched() && settingsForm.email().invalid()"
+                  [formField]="settingsForm.email"
+                />
+              </div>
+              @if (settingsForm.email().touched() && settingsForm.email().invalid()) {
+                <p id="settings-email-error" class="text-xs leading-4 text-destructive">
+                  {{ settingsForm.email().errors()[0].message }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="flex flex-col gap-4 rounded-xl border bg-card p-6"
+          aria-labelledby="hours-heading"
+        >
+          <div class="flex flex-col gap-1">
+            <h2 id="hours-heading" class="font-serif text-xl leading-7 font-medium">
+              Opening hours
+            </h2>
+            <p class="text-sm text-muted-foreground">The same every day.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-2">
+              <label hlmLabel for="settings-opens">Opens at</label>
+              <hlm-select
+                class="**:data-[slot=select-trigger]:h-10 **:data-[slot=select-trigger]:px-3"
+                [value]="settingsForm.opensAt().value()"
+                (valueChange)="pickTime('opensAt', $event)"
+              >
+                <hlm-select-trigger
+                  class="w-full"
+                  buttonId="settings-opens"
+                  [class.border-destructive]="settingsForm.opensAt().invalid()"
+                >
+                  <hlm-select-value />
+                </hlm-select-trigger>
+                <hlm-select-content *hlmSelectPortal class="max-h-72">
+                  @for (time of times(); track time) {
+                    <hlm-select-item [value]="time">{{ time }}</hlm-select-item>
+                  }
+                </hlm-select-content>
+              </hlm-select>
+              @if (settingsForm.opensAt().invalid()) {
+                <p class="text-xs leading-4 text-destructive">
+                  {{ settingsForm.opensAt().errors()[0].message }}
+                </p>
+              } @else {
+                <p class="text-xs leading-4 text-muted-foreground">{{ opensHint() }}</p>
+              }
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <label hlmLabel for="settings-closes">Closes at</label>
+              <hlm-select
+                class="**:data-[slot=select-trigger]:h-10 **:data-[slot=select-trigger]:px-3"
+                [value]="settingsForm.closesAt().value()"
+                (valueChange)="pickTime('closesAt', $event)"
+              >
+                <hlm-select-trigger
+                  class="w-full"
+                  buttonId="settings-closes"
+                  [class.border-destructive]="settingsForm.closesAt().invalid()"
+                >
+                  <hlm-select-value />
+                </hlm-select-trigger>
+                <hlm-select-content *hlmSelectPortal class="max-h-72">
+                  @for (time of times(); track time) {
+                    <hlm-select-item [value]="time">{{ time }}</hlm-select-item>
+                  }
+                </hlm-select-content>
+              </hlm-select>
+              @if (settingsForm.closesAt().invalid()) {
+                <p class="text-xs leading-4 text-destructive">
+                  {{ settingsForm.closesAt().errors()[0].message }}
+                </p>
+              } @else {
+                <p class="text-xs leading-4 text-muted-foreground">Leaves room for one booking</p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="flex flex-col gap-4 rounded-xl border bg-card p-6"
+          aria-labelledby="policy-heading"
+        >
+          <h2 id="policy-heading" class="font-serif text-xl leading-7 font-medium">
+            Booking policy
+          </h2>
+          <div class="grid grid-cols-3 gap-4">
+            @for (f of policyFields; track f.key) {
+              @let field = settingsForm[f.key];
+              <div class="flex flex-col gap-2">
+                <label hlmLabel [for]="'settings-' + f.key">{{ f.label }}</label>
+                <input
+                  hlmInput
+                  type="number"
+                  inputmode="numeric"
+                  [id]="'settings-' + f.key"
+                  [attr.aria-describedby]="'settings-' + f.key + '-error'"
+                  [forceInvalid]="field().touched() && field().invalid()"
+                  [formField]="field"
+                />
+                @if (field().touched() && field().invalid()) {
+                  <p
+                    [id]="'settings-' + f.key + '-error'"
+                    class="text-xs leading-4 text-destructive"
+                  >
+                    {{ field().errors()[0].message }}
+                  </p>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      </div>
+
+      <aside class="col-span-4 flex flex-col gap-4">
+        <section
+          class="flex flex-col gap-3 rounded-xl border bg-card p-6 shadow-xs"
+          aria-labelledby="preview-heading"
+        >
+          <h2 id="preview-heading" class="font-serif text-xl leading-7 font-medium">
+            What guests see
+          </h2>
+          <ul class="flex flex-col gap-3 text-sm">
+            <li class="flex items-center gap-3">
+              <ng-icon
+                name="lucideClock"
+                class="shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              {{ preview().hours }}
+            </li>
+            <li class="flex items-center gap-3">
+              <ng-icon
+                name="lucideCalendar"
+                class="shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              {{ preview().tables }}
+            </li>
+            <li class="flex items-center gap-3">
+              <ng-icon
+                name="lucideUsers"
+                class="shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              {{ preview().guests }}
+            </li>
+            <li class="flex items-center gap-3">
+              <ng-icon
+                name="lucideInfo"
+                class="shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              {{ preview().ahead }}
+            </li>
+            <li class="flex items-center gap-3">
+              <ng-icon
+                name="lucidePencil"
+                class="shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              {{ preview().change }}
+            </li>
+          </ul>
+        </section>
+
+        <div hlmAlert class="border-status-confirmed text-status-confirmed">
+          <ng-icon name="lucideInfo" aria-hidden="true" />
+          <h2 hlmAlertTitle class="font-sans">Existing bookings keep their times</h2>
+          <p hlmAlertDescription class="text-status-confirmed">
+            A new booking length applies only to new bookings and changes.
+          </p>
+        </div>
+      </aside>
+    </div>
+  }
+</form>

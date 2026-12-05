@@ -40,7 +40,8 @@ Logins (staff only, guests have no accounts): manager `manager@lune.ge` / `Manag
 - **Time.** Everything is UTC, in the API, in the database and in the web's display. Requests send UTC ISO strings (`2026-12-05T20:00:00Z`).
 - **JSON.** Enums are sent as strings (`"Confirmed"`), numbers as numbers.
 - **Prices** are shown with `$`.
-- **Not part of the system:** guest accounts, online ordering, cart, delivery, payments, waitlist, deposits, confirmation emails or SMS.
+- **Emails** to guests link to the web (`/my-booking?code=`, `/reviews?code=`, `/book`; base URL in the API's `Email:WebUrl`). Keep those routes and the `code` query parameter working.
+- **Not part of the system:** guest accounts, online ordering, cart, delivery, payments, waitlist, deposits, SMS.
 
 ## Working with the user
 

@@ -88,7 +88,14 @@ export class StaffLayout {
       .join(''),
   );
 
-  protected readonly links = computed(() =>
-    this.allLinks.filter((link) => !link.managerOnly || this.auth.isManager()),
-  );
+  protected readonly links = computed(() => {
+    const manager = this.auth.isManager();
+    return this.allLinks
+      .filter((link) => !link.managerOnly || manager)
+      .map((link) =>
+        manager && link.path === '/staff/tables'
+          ? { ...link, path: '/staff/manager/tables' }
+          : link,
+      );
+  });
 }

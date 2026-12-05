@@ -39,7 +39,9 @@ There are no guest accounts. Seeded bookings have fixed codes to try the guest f
 
 ### Email
 
-Nothing sends email at the moment; the SMTP settings stay for later features. Email goes through a shared Gmail account configured in `appsettings.json` (`Email` section, Gmail app password). To use your own account, override it with user secrets:
+Guests get an HTML email when they book, when their booking is changed or cancelled (by them or by staff) and, after a completed visit, an invite to review it. Walk-ins have no email and get nothing. The emails are sent while the request runs, and their design and text are in `Infrastructure/Email/Templates/` (one shared layout, one file per email). Links in them point to the website at `Email:WebUrl` (`http://localhost:4200`).
+
+Email goes through a shared Gmail account configured in `appsettings.json` (`Email` section, Gmail app password). To use your own account, override it with user secrets:
 
 ```bash
 dotnet user-secrets set "Email:UserName" "you@gmail.com"
@@ -90,7 +92,7 @@ After a completed visit, the guest reviews it with the booking code once (rating
 Real systems have these; Lune leaves them out on purpose:
 - The booking duration is the same for every party (real systems vary it by party size).
 - One booking = one table (no combining tables for big groups).
-- No confirmation emails or SMS reminders.
+- No SMS and no reminder emails before the visit (that would need a background job).
 - No waitlist, no deposits for no-shows.
 
 ## Response conventions

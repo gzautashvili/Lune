@@ -11,12 +11,12 @@ public sealed class EmailSender(IOptions<EmailOptions> options, ILogger<EmailSen
 {
     private readonly EmailOptions _options = options.Value;
 
-    public async Task SendAsync(string to, string subject, string body, CancellationToken cancellationToken)
+    public async Task SendAsync(string to, string subject, string html, CancellationToken cancellationToken)
     {
         var message = new MimeMessage();
 
         message.From.Add(new MailboxAddress(_options.SenderName, _options.SenderEmail));
-        message.Body = new TextPart(TextFormat.Plain) { Text = body };
+        message.Body = new TextPart(TextFormat.Html) { Text = html };
         message.To.Add(MailboxAddress.Parse(to));
         message.Subject = subject;
 

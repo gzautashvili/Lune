@@ -9,7 +9,7 @@ using LUNE_API.Persistence;
 
 namespace LUNE_API.Services;
 
-public sealed class BookingService(DataContext db)
+public sealed class BookingService(DataContext db, BookingEmailService emails)
 {
     public async Task<Result<List<AvailabilitySlot>>> GetAvailabilityAsync(AvailabilityRequest req, CancellationToken ct)
     {
@@ -127,6 +127,7 @@ public sealed class BookingService(DataContext db)
 
         db.Bookings.Add(booking);
         await db.SaveChangesAsync(ct);
+        await emails.SendConfirmedAsync(booking, ct);
 
         return new BookingCreatedResponse(booking.Id, booking.Code);
     }
@@ -249,7 +250,10 @@ public sealed class BookingService(DataContext db)
 
         var result = booking.Complete(DateTimeOffset.UtcNow);
 
-        if (result.IsSuccess) await db.SaveChangesAsync(ct);
+        if (!result.IsSuccess) return result;
+
+        await db.SaveChangesAsync(ct);
+        await emails.SendReviewInviteAsync(booking, ct);
 
         return result;
     }
@@ -283,6 +287,7 @@ public sealed class BookingService(DataContext db)
         if (!check.IsSuccess) return check.Error!;
 
         await db.SaveChangesAsync(ct);
+        await emails.SendChangedAsync(booking, isStaff, ct);
 
         return Result.Success();
     }
@@ -292,7 +297,10 @@ public sealed class BookingService(DataContext db)
         var settings = await GetSettingsAsync(ct);
         var result = booking.Cancel(settings, isStaff, DateTimeOffset.UtcNow);
 
-        if (result.IsSuccess) await db.SaveChangesAsync(ct);
+        if (!result.IsSuccess) return result;
+
+        await db.SaveChangesAsync(ct);
+        await emails.SendCancelledAsync(booking, isStaff, ct);
 
         return result;
     }

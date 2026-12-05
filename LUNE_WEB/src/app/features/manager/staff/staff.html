@@ -1,0 +1,216 @@
+<div class="flex flex-col gap-6">
+  <header class="flex flex-col gap-1">
+    <h1 class="text-3xl leading-9">Staff</h1>
+    <p class="text-sm text-muted-foreground">
+      Hosts run the door; only the manager changes the menu, tables and settings.
+    </p>
+  </header>
+
+  <div class="grid grid-cols-12 items-start gap-6">
+    <section class="col-span-8" aria-label="Staff accounts">
+      @if (staff.error()) {
+        <div hlmAlert variant="destructive">
+          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+          <h2 hlmAlertTitle class="font-sans">The staff couldn’t be loaded</h2>
+          <p hlmAlertDescription>Reload the page to try again.</p>
+        </div>
+      } @else if (!staff.hasValue()) {
+        <div class="h-56 animate-pulse rounded-xl bg-muted" aria-hidden="true"></div>
+      } @else {
+        <div
+          class="overflow-hidden rounded-xl border bg-card"
+          role="table"
+          aria-label="Staff accounts"
+        >
+          <div role="rowgroup">
+            <div
+              role="row"
+              class="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_7rem] gap-x-4 border-b bg-muted px-5 py-2 text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase"
+            >
+              <span role="columnheader">Name</span>
+              <span role="columnheader">Phone</span>
+              <span role="columnheader">Role</span>
+            </div>
+          </div>
+          <div role="rowgroup">
+            @for (person of people(); track person.id) {
+              <div
+                role="row"
+                class="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_7rem] items-center gap-x-4 border-b px-5 py-3 last:border-b-0"
+              >
+                <div role="cell" class="flex min-w-0 items-center gap-3">
+                  <hlm-avatar size="lg" aria-hidden="true">
+                    <span hlmAvatarFallback class="bg-muted text-sm font-medium text-primary">
+                      {{ initials(person.fullName) }}
+                    </span>
+                  </hlm-avatar>
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-medium">{{ person.fullName }}</p>
+                    <p class="truncate text-xs leading-4 text-muted-foreground">
+                      {{ person.email }}
+                    </p>
+                  </div>
+                </div>
+                <div role="cell" class="truncate text-sm">{{ person.phoneNumber }}</div>
+                <div role="cell">
+                  <span hlmBadge [variant]="person.role === 'Manager' ? 'default' : 'secondary'">
+                    {{ person.role }}
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </section>
+
+    <form
+      class="col-span-4 flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs"
+      aria-labelledby="add-host-heading"
+      novalidate
+      (submit)="create($event)"
+    >
+      <div class="flex flex-col gap-1">
+        <h2 id="add-host-heading" class="font-serif text-xl leading-7 font-medium">Add a host</h2>
+        <p class="text-sm text-muted-foreground">
+          Give them the password in person. There is no email.
+        </p>
+      </div>
+
+      @if (problem(); as problem) {
+        <div hlmAlert variant="destructive">
+          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+          <h3 hlmAlertTitle class="font-sans">The account couldn’t be created</h3>
+          <p hlmAlertDescription>{{ problem }}</p>
+        </div>
+      }
+
+      <div class="flex flex-col gap-2">
+        <label hlmLabel for="host-name">Full name</label>
+        <div class="relative">
+          <ng-icon
+            name="lucideUser"
+            size="16"
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            hlmInput
+            id="host-name"
+            type="text"
+            autocomplete="off"
+            placeholder="Levan Gelashvili"
+            class="w-full pl-9"
+            aria-describedby="host-name-error"
+            [forceInvalid]="hostForm.fullName().touched() && hostForm.fullName().invalid()"
+            [formField]="hostForm.fullName"
+          />
+        </div>
+        @if (hostForm.fullName().touched() && hostForm.fullName().invalid()) {
+          <p id="host-name-error" class="text-xs leading-4 text-destructive">
+            {{ hostForm.fullName().errors()[0].message }}
+          </p>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label hlmLabel for="host-email">Email</label>
+        <div class="relative">
+          <ng-icon
+            name="lucideMail"
+            size="16"
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            hlmInput
+            id="host-email"
+            type="email"
+            autocomplete="off"
+            placeholder="levan.host@lune.ge"
+            class="w-full pl-9"
+            aria-describedby="host-email-error"
+            [forceInvalid]="hostForm.email().touched() && hostForm.email().invalid()"
+            [formField]="hostForm.email"
+          />
+        </div>
+        @if (hostForm.email().touched() && hostForm.email().invalid()) {
+          <p id="host-email-error" class="text-xs leading-4 text-destructive">
+            {{ hostForm.email().errors()[0].message }}
+          </p>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label hlmLabel for="host-phone">Phone</label>
+        <div class="relative">
+          <ng-icon
+            name="lucidePhone"
+            size="16"
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            hlmInput
+            id="host-phone"
+            type="tel"
+            autocomplete="off"
+            placeholder="+995555730730"
+            class="w-full pl-9"
+            aria-describedby="host-phone-error"
+            [forceInvalid]="hostForm.phoneNumber().touched() && hostForm.phoneNumber().invalid()"
+            [formField]="hostForm.phoneNumber"
+          />
+        </div>
+        @if (hostForm.phoneNumber().touched() && hostForm.phoneNumber().invalid()) {
+          <p id="host-phone-error" class="text-xs leading-4 text-destructive">
+            {{ hostForm.phoneNumber().errors()[0].message }}
+          </p>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label hlmLabel for="host-password">Password</label>
+        <div class="relative">
+          <ng-icon
+            name="lucideLock"
+            size="16"
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            hlmInput
+            id="host-password"
+            type="password"
+            autocomplete="new-password"
+            placeholder="••••••••"
+            class="w-full pl-9"
+            aria-describedby="host-password-hint"
+            [forceInvalid]="hostForm.password().touched() && hostForm.password().invalid()"
+            [formField]="hostForm.password"
+          />
+        </div>
+        <p
+          id="host-password-hint"
+          class="text-xs leading-4"
+          [class]="
+            hostForm.password().touched() && hostForm.password().invalid()
+              ? 'text-destructive'
+              : 'text-muted-foreground'
+          "
+        >
+          @if (hostForm.password().touched() && hostForm.password().invalid()) {
+            {{ hostForm.password().errors()[0].message }}
+          } @else {
+            At least 8 characters.
+          }
+        </p>
+      </div>
+
+      <button hlmBtn type="submit" class="w-full" [disabled]="hostForm().submitting()">
+        <ng-icon name="lucideUser" aria-hidden="true" />
+        {{ hostForm().submitting() ? 'Creating…' : 'Create host account' }}
+      </button>
+    </form>
+  </div>
+</div>

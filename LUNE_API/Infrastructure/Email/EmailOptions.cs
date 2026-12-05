@@ -12,4 +12,6 @@ public sealed class EmailOptions
 
     public string SenderName { get; init; } = string.Empty;
     public string SenderEmail { get; init; } = string.Empty;
+
+    public string WebUrl { get; init; } = string.Empty;
 }

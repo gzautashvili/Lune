@@ -1,0 +1,206 @@
+<form
+  class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs"
+  aria-labelledby="dish-form-heading"
+  novalidate
+  (submit)="save($event)"
+>
+  <div class="flex flex-col gap-1">
+    <h2 id="dish-form-heading" class="font-serif text-xl leading-7 font-medium">
+      {{ dish() ? 'Edit dish' : 'Add dish' }}
+    </h2>
+    <p class="truncate text-sm text-muted-foreground">
+      {{ dish()?.name ?? 'A new dish is on the menu right away.' }}
+    </p>
+  </div>
+
+  @if (problem(); as problem) {
+    <div hlmAlert variant="destructive">
+      <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+      <h3 hlmAlertTitle class="font-sans">The dish couldn’t be saved</h3>
+      <p hlmAlertDescription>{{ problem }}</p>
+    </div>
+  }
+
+  <div class="relative flex h-30 items-center justify-center overflow-hidden rounded-lg bg-muted">
+    <ng-icon name="lucideUtensils" size="24" class="text-brass" aria-hidden="true" />
+    @if (showImage()) {
+      <img
+        [ngSrc]="dishForm.imageUrl().value()"
+        alt=""
+        fill
+        sizes="22rem"
+        class="object-cover"
+        (error)="imageFailed.set(true)"
+      />
+    }
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <label hlmLabel for="dish-image">Image URL</label>
+    <input
+      hlmInput
+      id="dish-image"
+      type="url"
+      placeholder="https://images.example.com/duck-confit.jpg"
+      aria-describedby="dish-image-error"
+      [forceInvalid]="dishForm.imageUrl().touched() && dishForm.imageUrl().invalid()"
+      [formField]="dishForm.imageUrl"
+    />
+    @if (dishForm.imageUrl().touched() && dishForm.imageUrl().invalid()) {
+      <p id="dish-image-error" class="text-xs leading-4 text-destructive">
+        {{ dishForm.imageUrl().errors()[0].message }}
+      </p>
+    }
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <label hlmLabel for="dish-name">Name</label>
+    <input
+      #nameInput
+      hlmInput
+      id="dish-name"
+      type="text"
+      placeholder="Duck Confit"
+      aria-describedby="dish-name-error"
+      [forceInvalid]="dishForm.name().touched() && dishForm.name().invalid()"
+      [formField]="dishForm.name"
+    />
+    @if (dishForm.name().touched() && dishForm.name().invalid()) {
+      <p id="dish-name-error" class="text-xs leading-4 text-destructive">
+        {{ dishForm.name().errors()[0].message }}
+      </p>
+    }
+  </div>
+
+  <div class="grid grid-cols-2 gap-3">
+    <div class="flex flex-col gap-2">
+      <label hlmLabel for="dish-price">Price ($)</label>
+      <input
+        hlmInput
+        id="dish-price"
+        type="number"
+        inputmode="decimal"
+        step="0.01"
+        placeholder="54.00"
+        aria-describedby="dish-price-error"
+        [forceInvalid]="dishForm.price().touched() && dishForm.price().invalid()"
+        [formField]="dishForm.price"
+      />
+      @if (dishForm.price().touched() && dishForm.price().invalid()) {
+        <p id="dish-price-error" class="text-xs leading-4 text-destructive">
+          {{ dishForm.price().errors()[0].message }}
+        </p>
+      }
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-2">
+      <label hlmLabel for="dish-category">Category</label>
+      <hlm-select
+        class="**:data-[slot=select-trigger]:h-10 **:data-[slot=select-trigger]:px-3"
+        [value]="dishForm.categoryId().value()"
+        [itemToString]="categoryLabel"
+        (valueChange)="setCategory($event)"
+      >
+        <hlm-select-trigger
+          class="w-full"
+          buttonId="dish-category"
+          [class.border-destructive]="
+            dishForm.categoryId().touched() && dishForm.categoryId().invalid()
+          "
+        >
+          <hlm-select-value placeholder="Choose" />
+        </hlm-select-trigger>
+        <hlm-select-content *hlmSelectPortal class="max-h-72">
+          @for (category of categories(); track category.id) {
+            <hlm-select-item [value]="category.id">{{ category.name }}</hlm-select-item>
+          }
+        </hlm-select-content>
+      </hlm-select>
+      @if (dishForm.categoryId().touched() && dishForm.categoryId().invalid()) {
+        <p class="text-xs leading-4 text-destructive">
+          {{ dishForm.categoryId().errors()[0].message }}
+        </p>
+      }
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <label hlmLabel for="dish-description">Description</label>
+    <textarea
+      hlmTextarea
+      id="dish-description"
+      rows="3"
+      class="min-h-22"
+      placeholder="Crisp duck leg with garlic potatoes and a green salad."
+      aria-describedby="dish-description-error"
+      [forceInvalid]="dishForm.description().touched() && dishForm.description().invalid()"
+      [formField]="dishForm.description"
+    ></textarea>
+    @if (dishForm.description().touched() && dishForm.description().invalid()) {
+      <p id="dish-description-error" class="text-xs leading-4 text-destructive">
+        {{ dishForm.description().errors()[0].message }}
+      </p>
+    }
+  </div>
+
+  <fieldset class="flex flex-col gap-2">
+    <legend class="mb-2 text-sm leading-5 font-medium">Diet</legend>
+    <div class="flex flex-wrap gap-4">
+      <div class="flex items-center gap-2">
+        <hlm-switch
+          inputId="dish-vegetarian"
+          [checked]="dishForm.isVegetarian().value()"
+          (checkedChange)="setVegetarian($event)"
+        />
+        <label hlmLabel for="dish-vegetarian">Vegetarian</label>
+      </div>
+      <div class="flex items-center gap-2">
+        <hlm-switch
+          inputId="dish-vegan"
+          [checked]="dishForm.isVegan().value()"
+          (checkedChange)="setVegan($event)"
+        />
+        <label hlmLabel for="dish-vegan">Vegan</label>
+      </div>
+    </div>
+    @if (dishForm.isVegetarian().invalid()) {
+      <p class="text-xs leading-4 text-destructive">
+        {{ dishForm.isVegetarian().errors()[0].message }}
+      </p>
+    }
+  </fieldset>
+
+  <div class="flex flex-col gap-2">
+    <span id="dish-allergens-label" class="text-sm leading-5 font-medium">Allergens</span>
+    <hlm-toggle-group
+      type="multiple"
+      variant="outline"
+      spacing="2"
+      class="w-full flex-wrap"
+      aria-labelledby="dish-allergens-label"
+      [value]="dishForm.allergenIds().value()"
+      (valueChange)="setAllergens($event)"
+    >
+      @for (allergen of allergens(); track allergen.id) {
+        <button hlmToggleGroupItem class="px-3" [value]="allergen.id">{{ allergen.name }}</button>
+      }
+    </hlm-toggle-group>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <hlm-switch
+      inputId="dish-available"
+      [checked]="dishForm.isAvailable().value()"
+      (checkedChange)="setAvailable($event)"
+    />
+    <label hlmLabel for="dish-available">Available today</label>
+  </div>
+
+  <div class="flex justify-end gap-2">
+    <button hlmBtn variant="ghost" type="button" (click)="cancel()">Cancel</button>
+    <button hlmBtn type="submit" [disabled]="dishForm().submitting()">
+      <ng-icon name="lucideCheck" aria-hidden="true" />
+      {{ dishForm().submitting() ? 'Saving…' : dish() ? 'Save dish' : 'Add dish' }}
+    </button>
+  </div>
+</form>

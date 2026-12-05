@@ -26,6 +26,7 @@
       <Content Update="appsettings.Development.json">
         <DependentUpon>appsettings.json</DependentUpon>
       </Content>
+      <None Update="Infrastructure/Email/Templates/*.html" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

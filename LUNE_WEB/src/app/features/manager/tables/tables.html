@@ -1,0 +1,218 @@
+<div class="flex flex-col gap-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex flex-col gap-1">
+      <h1 class="text-3xl leading-9">Tables &amp; floor plan</h1>
+      <p class="text-sm text-muted-foreground">
+        @if (tables.hasValue()) {
+          {{ summary() }} ·
+        }
+        guests pick a table on this plan
+      </p>
+    </div>
+    <button hlmBtn type="button" (click)="addTable()">
+      <ng-icon name="lucidePlus" aria-hidden="true" />
+      Add table
+    </button>
+  </header>
+
+  @if (tables.error()) {
+    <div hlmAlert variant="destructive">
+      <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+      <h2 hlmAlertTitle class="font-sans">The tables couldn’t be loaded</h2>
+      <p hlmAlertDescription>Reload the page to try again.</p>
+    </div>
+  } @else if (!tables.hasValue()) {
+    <div class="h-96 animate-pulse rounded-xl bg-muted" aria-hidden="true"></div>
+  } @else {
+    <div class="grid grid-cols-12 items-start gap-6">
+      <section
+        class="col-span-8 flex flex-col gap-4 rounded-xl border bg-card p-6"
+        aria-labelledby="plan-heading"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+          <h2 id="plan-heading" class="font-sans text-sm font-semibold">
+            Floor plan · 1 cell = 36 px · grid 0–20
+          </h2>
+          <p class="text-xs leading-4 text-muted-foreground">
+            Click a table to edit it · drag to move it
+          </p>
+        </div>
+        <app-floor-plan
+          [tables]="spots()"
+          [street]="street()"
+          [selectedId]="selectedId()"
+          (selectedIdChange)="select($event)"
+          (tableMove)="moveTable($event)"
+          [grid]="true"
+          [draggable]="true"
+          selectedState="editing"
+          ariaLabel="Tables on the floor plan"
+        />
+      </section>
+
+      <aside class="col-span-4 flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs">
+        @if (hasPanel()) {
+          <form
+            class="flex flex-col gap-4"
+            novalidate
+            (submit)="save($event)"
+            aria-labelledby="table-form-heading"
+          >
+            <div class="flex flex-col gap-1">
+              <h2 id="table-form-heading" class="font-serif text-xl leading-7 font-medium">
+                {{ isNew() ? 'New table' : 'Table ' + selected()?.number }}
+              </h2>
+              <p class="text-sm text-muted-foreground">
+                @if (isNew()) {
+                  Drag it on the plan or set its position.
+                } @else if (selected()?.isActive) {
+                  {{ selected()?.seats }} seats · open for bookings
+                } @else {
+                  {{ selected()?.seats }} seats · closed, guests can’t pick it
+                }
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="flex flex-col gap-2">
+                <label hlmLabel for="table-number">Number</label>
+                <input
+                  hlmInput
+                  id="table-number"
+                  type="number"
+                  inputmode="numeric"
+                  aria-describedby="table-number-error"
+                  [forceInvalid]="tableForm.number().touched() && tableForm.number().invalid()"
+                  [formField]="tableForm.number"
+                />
+                @if (tableForm.number().touched() && tableForm.number().invalid()) {
+                  <p id="table-number-error" class="text-xs leading-4 text-destructive">
+                    {{ tableForm.number().errors()[0].message }}
+                  </p>
+                }
+              </div>
+              <div class="flex flex-col gap-2">
+                <label hlmLabel for="table-seats">Seats</label>
+                <input
+                  hlmInput
+                  id="table-seats"
+                  type="number"
+                  inputmode="numeric"
+                  aria-describedby="table-seats-error"
+                  [forceInvalid]="tableForm.seats().touched() && tableForm.seats().invalid()"
+                  [formField]="tableForm.seats"
+                />
+                @if (tableForm.seats().touched() && tableForm.seats().invalid()) {
+                  <p id="table-seats-error" class="text-xs leading-4 text-destructive">
+                    {{ tableForm.seats().errors()[0].message }}
+                  </p>
+                }
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="flex flex-col gap-2">
+                <label hlmLabel for="table-x">Position X</label>
+                <input
+                  hlmInput
+                  id="table-x"
+                  type="number"
+                  inputmode="numeric"
+                  aria-describedby="table-x-hint"
+                  [forceInvalid]="
+                    tableForm.positionX().touched() && tableForm.positionX().invalid()
+                  "
+                  [formField]="tableForm.positionX"
+                />
+                <p
+                  id="table-x-hint"
+                  class="text-xs leading-4"
+                  [class]="
+                    tableForm.positionX().touched() && tableForm.positionX().invalid()
+                      ? 'text-destructive'
+                      : 'text-muted-foreground'
+                  "
+                >
+                  @if (tableForm.positionX().touched() && tableForm.positionX().invalid()) {
+                    {{ tableForm.positionX().errors()[0].message }}
+                  } @else {
+                    0 – 20
+                  }
+                </p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <label hlmLabel for="table-y">Position Y</label>
+                <input
+                  hlmInput
+                  id="table-y"
+                  type="number"
+                  inputmode="numeric"
+                  aria-describedby="table-y-hint"
+                  [forceInvalid]="
+                    tableForm.positionY().touched() && tableForm.positionY().invalid()
+                  "
+                  [formField]="tableForm.positionY"
+                />
+                <p
+                  id="table-y-hint"
+                  class="text-xs leading-4"
+                  [class]="
+                    tableForm.positionY().touched() && tableForm.positionY().invalid()
+                      ? 'text-destructive'
+                      : 'text-muted-foreground'
+                  "
+                >
+                  @if (tableForm.positionY().touched() && tableForm.positionY().invalid()) {
+                    {{ tableForm.positionY().errors()[0].message }}
+                  } @else {
+                    0 – 20
+                  }
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <hlm-switch
+                inputId="table-active"
+                [checked]="tableForm.isActive().value()"
+                (checkedChange)="setActive($event)"
+              />
+              <label hlmLabel for="table-active">Open for bookings</label>
+            </div>
+
+            @if (problem(); as problem) {
+              <div hlmAlert variant="destructive">
+                <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+                <h3 hlmAlertTitle class="font-sans">Can’t save</h3>
+                <p hlmAlertDescription>{{ problem }}</p>
+              </div>
+            }
+
+            <div class="flex justify-end gap-2">
+              <button hlmBtn variant="ghost" type="button" (click)="cancel()">Cancel</button>
+              <button hlmBtn type="submit" [disabled]="tableForm().submitting()">
+                <ng-icon name="lucideCheck" aria-hidden="true" />
+                {{ tableForm().submitting() ? 'Saving…' : isNew() ? 'Add table' : 'Save table' }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div class="flex flex-col gap-1">
+            <h2 class="font-serif text-xl leading-7 font-medium">No table chosen</h2>
+            <p class="text-sm text-muted-foreground">
+              Click a table on the plan to edit it, or add a new one.
+            </p>
+          </div>
+        }
+
+        <div hlmAlert class="border-status-confirmed text-status-confirmed">
+          <ng-icon name="lucideInfo" aria-hidden="true" />
+          <h3 hlmAlertTitle class="font-sans">Tables are never deleted</h3>
+          <p hlmAlertDescription class="text-status-confirmed">
+            Close a table instead. Past bookings keep their table.
+          </p>
+        </div>
+      </aside>
+    </div>
+  }
+</div>
