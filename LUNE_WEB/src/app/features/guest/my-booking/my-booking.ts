@@ -26,6 +26,7 @@ import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmSeparator } from '@spartan-ng/helm/separator';
 import { BOOKING_CODE_PATTERN } from '@shared/booking-code';
+import { EmptyState } from '@shared/empty-state/empty-state';
 import { StatusBadge } from '@shared/status-badge/status-badge';
 import { firstValueFrom } from 'rxjs';
 
@@ -45,6 +46,7 @@ import { firstValueFrom } from 'rxjs';
     HlmLabel,
     HlmSeparator,
     StatusBadge,
+    EmptyState,
   ],
   providers: [
     provideIcons({
@@ -83,15 +85,21 @@ export default class MyBooking {
     return code ? `/api/bookings/code/${encodeURIComponent(code)}` : undefined;
   });
 
+  protected readonly notFound = computed(() => {
+    const error = this.booking.error();
+    return error instanceof HttpErrorResponse && error.status === 404
+      ? this.normalizedCode()
+      : null;
+  });
+
+  protected readonly showNotFoundHint = computed(
+    () =>
+      this.notFound() !== null && this.findModel().code.trim().toUpperCase() === this.notFound(),
+  );
+
   protected readonly loadError = computed(() => {
     const error = this.booking.error();
-    if (!error) return null;
-    if (error instanceof HttpErrorResponse && error.status === 404) {
-      return {
-        title: 'The booking couldn’t be found',
-        message: 'No booking has this code. Check the code and try again.',
-      };
-    }
+    if (!error || this.notFound()) return null;
     return {
       title: 'The booking couldn’t be loaded',
       message: problemMessage(toProblemDetails(error)),

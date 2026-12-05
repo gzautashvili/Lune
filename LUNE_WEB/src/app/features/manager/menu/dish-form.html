@@ -9,7 +9,7 @@
       {{ dish() ? 'Edit dish' : 'Add dish' }}
     </h2>
     <p class="truncate text-sm text-muted-foreground">
-      {{ dish()?.name ?? 'A new dish is on the menu right away.' }}
+      {{ dish()?.name ?? 'New dishes are on the menu right away.' }}
     </p>
   </div>
 
@@ -21,8 +21,23 @@
     </div>
   }
 
-  <div class="relative flex h-30 items-center justify-center overflow-hidden rounded-lg bg-muted">
-    <ng-icon name="lucideUtensils" size="24" class="text-brass" aria-hidden="true" />
+  <div
+    class="relative flex h-30 items-center justify-center overflow-hidden rounded-lg bg-muted data-failed:border data-failed:border-dashed data-failed:border-destructive"
+    [attr.data-failed]="imageFailed() ? '' : null"
+  >
+    @if (imageFailed()) {
+      <span
+        class="absolute top-2 left-2 rounded-full bg-card px-2 py-0.5 text-xs leading-4 font-medium"
+      >
+        Preview
+      </span>
+      <div class="flex flex-col items-center gap-1.5 text-xs leading-4 text-muted-foreground">
+        <ng-icon name="lucideImage" size="20" aria-hidden="true" />
+        Can’t load this image
+      </div>
+    } @else {
+      <ng-icon name="lucideUtensils" size="24" class="text-brass" aria-hidden="true" />
+    }
     @if (showImage()) {
       <img
         [ngSrc]="dishForm.imageUrl().value()"
@@ -30,22 +45,31 @@
         fill
         sizes="22rem"
         class="object-cover"
-        (error)="imageFailed.set(true)"
+        (error)="imageFailed.set(true); dishForm.imageUrl().markAsTouched()"
       />
     }
   </div>
 
   <div class="flex flex-col gap-2">
     <label hlmLabel for="dish-image">Image URL</label>
-    <input
-      hlmInput
-      id="dish-image"
-      type="url"
-      placeholder="https://images.example.com/duck-confit.jpg"
-      aria-describedby="dish-image-error"
-      [forceInvalid]="dishForm.imageUrl().touched() && dishForm.imageUrl().invalid()"
-      [formField]="dishForm.imageUrl"
-    />
+    <div class="relative">
+      <ng-icon
+        name="lucideLink"
+        size="16"
+        class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <input
+        hlmInput
+        id="dish-image"
+        type="url"
+        class="w-full pl-9"
+        placeholder="https://images.example.com/duck-confit.jpg"
+        aria-describedby="dish-image-error"
+        [forceInvalid]="dishForm.imageUrl().touched() && dishForm.imageUrl().invalid()"
+        [formField]="dishForm.imageUrl"
+      />
+    </div>
     @if (dishForm.imageUrl().touched() && dishForm.imageUrl().invalid()) {
       <p id="dish-image-error" class="text-xs leading-4 text-destructive">
         {{ dishForm.imageUrl().errors()[0].message }}

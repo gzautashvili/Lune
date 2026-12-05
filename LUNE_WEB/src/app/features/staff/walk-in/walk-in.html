@@ -52,7 +52,7 @@
     </section>
 
     <form
-      class="col-span-4 flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs"
+      class="staff-aside col-span-4 flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs"
       aria-labelledby="guest-heading"
       novalidate
       (submit)="seat($event)"
@@ -142,25 +142,11 @@
 
       <div class="flex flex-col gap-2">
         <label hlmLabel for="walk-in-phone">Phone</label>
-        <div class="relative">
-          <ng-icon
-            name="lucidePhone"
-            size="16"
-            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <input
-            hlmInput
-            id="walk-in-phone"
-            type="tel"
-            autocomplete="off"
-            placeholder="+995555123456"
-            class="w-full pl-9"
-            aria-describedby="walk-in-phone-error"
-            [forceInvalid]="walkInForm.guestPhone().touched() && walkInForm.guestPhone().invalid()"
-            [formField]="walkInForm.guestPhone"
-          />
-        </div>
+        <app-phone-input
+          inputId="walk-in-phone"
+          describedBy="walk-in-phone-error"
+          [formField]="walkInForm.guestPhone"
+        />
         @if (walkInForm.guestPhone().touched() && walkInForm.guestPhone().invalid()) {
           <p id="walk-in-phone-error" class="text-xs leading-4 text-destructive">
             {{ walkInForm.guestPhone().errors()[0].message }}

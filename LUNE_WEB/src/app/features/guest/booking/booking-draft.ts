@@ -18,6 +18,30 @@ const EMPTY_DETAILS: GuestDetails = {
   note: '',
 };
 
+const SAVED_GUEST_KEY = 'lune.guest';
+
+type SavedGuest = Pick<GuestDetails, 'guestName' | 'guestPhone' | 'guestEmail'>;
+
+function readSavedGuest(): SavedGuest | null {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(SAVED_GUEST_KEY) ?? 'null',
+    ) as Partial<SavedGuest> | null;
+    if (!saved) return null;
+    return {
+      guestName: typeof saved.guestName === 'string' ? saved.guestName : '',
+      guestPhone: typeof saved.guestPhone === 'string' ? saved.guestPhone : '',
+      guestEmail: typeof saved.guestEmail === 'string' ? saved.guestEmail : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+function freshDetails(saved: SavedGuest | null): GuestDetails {
+  return { ...EMPTY_DETAILS, ...saved };
+}
+
 @Injectable()
 export class BookingDraft {
   private readonly restaurant = inject(RestaurantService);
@@ -33,7 +57,8 @@ export class BookingDraft {
     source: this.startsAt,
     computation: () => null,
   });
-  readonly details = signal<GuestDetails>({ ...EMPTY_DETAILS });
+  readonly savedGuest = signal<SavedGuest | null>(readSavedGuest());
+  readonly details = signal<GuestDetails>(freshDetails(this.savedGuest()));
   readonly original = signal<BookingResponse | null>(null);
   readonly basePath = computed(() => {
     const original = this.original();
@@ -64,7 +89,7 @@ export class BookingDraft {
     this.date.set(utcDate(new Date(booking.startsAt)));
     this.startsAt.set(toUtcIso(booking.startsAt));
     this.table.set(table);
-    this.details.set({ ...EMPTY_DETAILS });
+    this.details.set(freshDetails(this.savedGuest()));
   }
 
   reset(): void {
@@ -72,7 +97,28 @@ export class BookingDraft {
     this.guests.set(2);
     this.date.set(utcDate(new Date()));
     this.startsAt.set(null);
-    this.details.set({ ...EMPTY_DETAILS });
+    this.details.set(freshDetails(this.savedGuest()));
+  }
+
+  rememberGuest(details: GuestDetails): void {
+    const saved: SavedGuest = {
+      guestName: details.guestName.trim(),
+      guestPhone: details.guestPhone.trim(),
+      guestEmail: details.guestEmail.trim(),
+    };
+    localStorage.setItem(SAVED_GUEST_KEY, JSON.stringify(saved));
+    this.savedGuest.set(saved);
+  }
+
+  forgetGuest(): void {
+    localStorage.removeItem(SAVED_GUEST_KEY);
+    this.savedGuest.set(null);
+    this.details.update((details) => ({
+      ...details,
+      guestName: '',
+      guestPhone: '',
+      guestEmail: '',
+    }));
   }
 }
 

@@ -1,15 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { formatDate } from '@angular/common';
-import {
-  FormField,
-  email,
-  form,
-  maxLength,
-  pattern,
-  required,
-  submit,
-} from '@angular/forms/signals';
+import { FormField, email, form, maxLength, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import type { BookingCreatedResponse, CreateBookingRequest, Occasion } from '@core/api/api.types';
 import { type ProblemDetails, problemMessage, toProblemDetails } from '@core/http/problem-details';
@@ -19,7 +11,6 @@ import {
   lucideCircleCheck,
   lucideCircleAlert,
   lucideMail,
-  lucidePhone,
   lucideUser,
 } from '@ng-icons/lucide';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
@@ -28,6 +19,8 @@ import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmTextarea } from '@spartan-ng/helm/textarea';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
+import { PhoneInput } from '@shared/phone-input/phone-input';
+import { validPhone } from '@shared/phone-input/phone';
 import { firstValueFrom } from 'rxjs';
 import { BookingDraft } from '../booking-draft';
 import { BookingStepper } from '../booking-stepper';
@@ -39,6 +32,7 @@ const NOTE_MAX = 500;
 @Component({
   selector: 'app-details',
   imports: [
+    PhoneInput,
     RouterLink,
     FormField,
     NgIcon,
@@ -58,7 +52,6 @@ const NOTE_MAX = 500;
       lucideCircleCheck,
       lucideCircleAlert,
       lucideMail,
-      lucidePhone,
       lucideUser,
     }),
   ],
@@ -76,9 +69,7 @@ export default class Details {
     required(path.guestName, { message: 'Enter your name.' });
     maxLength(path.guestName, 100, { message: 'Use at most 100 characters.' });
     required(path.guestPhone, { message: 'Enter your phone number.' });
-    pattern(path.guestPhone, /^\+[1-9][0-9]{7,14}$/, {
-      message: 'Use the international format, for example +995555123456.',
-    });
+    validPhone(path.guestPhone);
     required(path.guestEmail, { message: 'Enter your email.' });
     email(path.guestEmail, { message: 'Enter a valid email.' });
     maxLength(path.guestEmail, 256, { message: 'Use at most 256 characters.' });
@@ -101,6 +92,11 @@ export default class Details {
       `Table ${table.number}`,
     ].join(' · ');
   });
+
+  protected forgetGuest(): void {
+    this.draft.forgetGuest();
+    this.detailsForm().reset();
+  }
 
   protected selectOccasion(value: unknown): void {
     if (typeof value === 'string' && OCCASIONS.includes(value as Occasion)) {
@@ -132,6 +128,7 @@ export default class Details {
         const created = await firstValueFrom(
           this.http.post<BookingCreatedResponse>('/api/bookings', request),
         );
+        this.draft.rememberGuest(details);
         this.draft.reset();
         await this.router.navigate(['/book/confirmed', created.code], { replaceUrl: true });
       } catch (e) {

@@ -12,7 +12,7 @@ import {
   lucideCircleCheck,
   lucideInfo,
   lucideLoader2,
-  lucideOctagonX,
+  lucideCircleAlert,
   lucideTriangleAlert,
 } from '@ng-icons/lucide';
 import { BrnSonnerImports, type ToasterProps } from '@spartan-ng/brain/sonner';
@@ -29,7 +29,7 @@ import type { ClassValue } from 'cn';
       lucideCircleCheck,
       lucideInfo,
       lucideTriangleAlert,
-      lucideOctagonX,
+      lucideCircleAlert,
       lucideLoader2,
     }),
   ],
@@ -60,7 +60,7 @@ import type { ClassValue } from 'cn';
         <ng-icon name="lucideCircleCheck" class="overflow-visible! text-base" />
       </ng-template>
       <ng-template #errorIcon>
-        <ng-icon name="lucideOctagonX" class="overflow-visible! text-base" />
+        <ng-icon name="lucideCircleAlert" class="overflow-visible! text-base" />
       </ng-template>
       <ng-template #infoIcon>
         <ng-icon name="lucideInfo" class="overflow-visible! text-base" />

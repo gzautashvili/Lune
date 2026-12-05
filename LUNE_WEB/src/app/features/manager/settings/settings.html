@@ -60,24 +60,11 @@
 
             <div class="flex flex-col gap-2">
               <label hlmLabel for="settings-phone">Phone</label>
-              <div class="relative">
-                <ng-icon
-                  name="lucidePhone"
-                  size="16"
-                  class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <input
-                  hlmInput
-                  id="settings-phone"
-                  type="tel"
-                  placeholder="+995322001122"
-                  class="w-full pl-9"
-                  aria-describedby="settings-phone-error"
-                  [forceInvalid]="settingsForm.phone().touched() && settingsForm.phone().invalid()"
-                  [formField]="settingsForm.phone"
-                />
-              </div>
+              <app-phone-input
+                inputId="settings-phone"
+                describedBy="settings-phone-error"
+                [formField]="settingsForm.phone"
+              />
               @if (settingsForm.phone().touched() && settingsForm.phone().invalid()) {
                 <p id="settings-phone-error" class="text-xs leading-4 text-destructive">
                   {{ settingsForm.phone().errors()[0].message }}
@@ -249,7 +236,7 @@
         </section>
       </div>
 
-      <aside class="col-span-4 flex flex-col gap-4">
+      <aside class="staff-aside col-span-4 flex flex-col gap-4">
         <section
           class="flex flex-col gap-3 rounded-xl border bg-card p-6 shadow-xs"
           aria-labelledby="preview-heading"

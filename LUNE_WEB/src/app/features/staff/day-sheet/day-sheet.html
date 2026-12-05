@@ -1,66 +1,98 @@
 <div class="flex flex-col gap-6">
   <header class="flex flex-wrap items-end justify-between gap-4">
-    <div class="flex flex-col gap-1">
-      <h1 class="text-3xl leading-9">Day sheet</h1>
+    <div class="flex flex-col gap-1.5">
+      <p class="eyebrow">Day sheet</p>
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-[2.5rem] leading-12 tracking-[-0.5px]">
+          {{ dayStart() | date: 'EEEE, d MMMM' : 'UTC' }}
+        </h1>
+        <span hlmBadge [variant]="isToday() ? 'default' : 'secondary'">{{ dayBadge() }}</span>
+      </div>
       <p class="text-sm text-muted-foreground">
-        {{ day() + 'T00:00:00Z' | date: 'EEEE, d MMMM y' : 'UTC' }}
+        {{ dayStart() | date: 'y' : 'UTC' }}
         @if (restaurant.openingHours(); as hours) {
           · open {{ hours }}
         }
       </p>
     </div>
 
-    <div class="flex items-center gap-2">
-      <button
-        hlmBtn
-        variant="outline"
-        size="icon"
-        type="button"
-        aria-label="Previous day"
-        hlmTooltip="Previous day"
-        (click)="goToDay(-1)"
-      >
-        <ng-icon name="lucideChevronLeft" aria-hidden="true" />
-      </button>
-      <button
-        hlmBtn
-        variant="outline"
-        type="button"
-        [attr.aria-current]="isToday() ? 'date' : null"
-        (click)="goToDay(0)"
-      >
-        Today
-      </button>
-      <button
-        hlmBtn
-        variant="outline"
-        size="icon"
-        type="button"
-        aria-label="Next day"
-        hlmTooltip="Next day"
-        (click)="goToDay(1)"
-      >
-        <ng-icon name="lucideChevronRight" aria-hidden="true" />
-      </button>
-      <a hlmBtn routerLink="/staff/walk-in">
-        <ng-icon name="lucideUser" aria-hidden="true" />
-        Walk-in
-      </a>
+    <div class="flex flex-wrap items-center gap-4">
+      <div class="flex items-center gap-2">
+        @if (!isToday()) {
+          <button hlmBtn variant="ghost" type="button" (click)="goToDay(0)">
+            <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+            Back to today
+          </button>
+        }
+        <button
+          hlmBtn
+          variant="outline"
+          size="icon"
+          type="button"
+          aria-label="Previous day"
+          hlmTooltip="Previous day"
+          (click)="goToDay(-1)"
+        >
+          <ng-icon name="lucideChevronLeft" aria-hidden="true" />
+        </button>
+        <app-date-picker
+          align="center"
+          triggerClass="w-44 justify-between px-4"
+          [value]="day()"
+          (valueChange)="setDay($event)"
+          [today]="today()"
+          [ariaLabel]="'Pick a date, ' + (dayStart() | date: 'EEEE, d MMMM' : 'UTC') + ' is shown'"
+        />
+        <button
+          hlmBtn
+          variant="outline"
+          size="icon"
+          type="button"
+          aria-label="Next day"
+          hlmTooltip="Next day"
+          (click)="goToDay(1)"
+        >
+          <ng-icon name="lucideChevronRight" aria-hidden="true" />
+        </button>
+      </div>
+      @if (isToday()) {
+        <a hlmBtn routerLink="/staff/walk-in">
+          <ng-icon name="lucideUser" aria-hidden="true" />
+          Walk-in
+        </a>
+      }
     </div>
   </header>
 
-  <section class="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6" aria-label="Summary">
+  <section
+    class="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6"
+    aria-label="Summary"
+    [attr.aria-busy]="loading()"
+  >
     <div class="flex flex-col gap-1 rounded-xl border bg-card p-5">
       <h2 class="font-sans text-sm text-muted-foreground">Bookings</h2>
-      <p class="font-serif text-3xl leading-9">{{ stats().bookings }}</p>
-      <p class="text-xs leading-4 text-muted-foreground">
-        {{ stats().guests }} {{ stats().guests === 1 ? 'guest' : 'guests' }}
-      </p>
+      @if (loading()) {
+        <ng-container *ngTemplateOutlet="statSkeleton" />
+      } @else {
+        <p class="font-serif text-3xl leading-9">{{ stats().bookings }}</p>
+        <p class="text-xs leading-4 text-muted-foreground">
+          @if (stats().guests) {
+            {{ stats().guests }} {{ stats().guests === 1 ? 'guest' : 'guests' }}
+          } @else {
+            No guests booked yet
+          }
+        </p>
+      }
     </div>
 
     <div class="flex flex-col gap-1 rounded-xl border bg-card p-5">
       <h2 class="font-sans text-sm text-muted-foreground">Seated now</h2>
-      @if (isToday()) {
+      @if (!isToday()) {
+        <p class="font-serif text-3xl leading-9">—</p>
+        <p class="text-xs leading-4 text-muted-foreground">Only on the day itself</p>
+      } @else if (loading()) {
+        <ng-container *ngTemplateOutlet="statSkeleton" />
+      } @else {
         <p class="font-serif text-3xl leading-9">{{ stats().seated }}</p>
         <p class="text-xs leading-4 text-muted-foreground">
           @if (stats().seated) {
@@ -70,61 +102,73 @@
             No one is seated
           }
         </p>
-      } @else {
-        <p class="font-serif text-3xl leading-9">—</p>
-        <p class="text-xs leading-4 text-muted-foreground">Shown for today only</p>
       }
     </div>
 
     <div class="flex flex-col gap-1 rounded-xl border bg-card p-5">
       <h2 class="font-sans text-sm text-muted-foreground">Still to come</h2>
-      <p class="font-serif text-3xl leading-9">{{ stats().toCome }}</p>
-      <p class="text-xs leading-4 text-muted-foreground">
-        @if (stats().nextAt; as nextAt) {
-          Next at {{ nextAt | date: 'HH:mm' : 'UTC' }}
-        } @else {
-          No more arrivals
-        }
-      </p>
+      @if (loading()) {
+        <ng-container *ngTemplateOutlet="statSkeleton" />
+      } @else {
+        <p class="font-serif text-3xl leading-9">{{ stats().toCome }}</p>
+        <p class="text-xs leading-4 text-muted-foreground">
+          @if (stats().nextAt; as nextAt) {
+            Next at {{ nextAt | date: 'HH:mm' : 'UTC' }}
+          } @else if (stats().bookings) {
+            No more arrivals
+          } @else {
+            Nothing booked yet
+          }
+        </p>
+      }
     </div>
 
     <div class="flex flex-col gap-1 rounded-xl border bg-card p-5">
-      <h2 class="font-sans text-sm text-muted-foreground">Free tables now</h2>
-      @if (isToday() && freeTables(); as tables) {
+      <h2 class="font-sans text-sm text-muted-foreground">
+        {{ isToday() ? 'Free tables now' : 'Free tables' }}
+      </h2>
+      @if (loading() || !freeTables()) {
+        <ng-container *ngTemplateOutlet="statSkeleton" />
+      } @else if (freeTables(); as tables) {
         <p class="font-serif text-3xl leading-9">{{ tables.free }} of {{ tables.total }}</p>
         <p class="text-xs leading-4 text-muted-foreground">
-          @if (tables.until; as until) {
+          @if (!isToday()) {
+            All day
+          } @else if (tables.until; as until) {
             Until {{ until | date: 'HH:mm' : 'UTC' }}
           } @else {
             Until closing
           }
-        </p>
-      } @else {
-        <p class="font-serif text-3xl leading-9">—</p>
-        <p class="text-xs leading-4 text-muted-foreground">
-          {{ isToday() ? 'Loading tables…' : 'Shown for today only' }}
         </p>
       }
     </div>
   </section>
 
   <div class="flex flex-wrap items-center justify-between gap-4">
-    <hlm-toggle-group
-      type="single"
-      variant="outline"
-      spacing="2"
-      class="flex-wrap"
-      aria-label="Status"
-      [nullable]="false"
-      [value]="status()"
-      (valueChange)="selectStatus($event)"
-    >
-      @for (filter of filters; track filter.value) {
-        <button hlmToggleGroupItem class="px-3" [value]="filter.value">
-          {{ filter.label }} {{ counts()[filter.value] }}
-        </button>
-      }
-    </hlm-toggle-group>
+    @if (loading()) {
+      <div class="flex flex-wrap gap-2" aria-hidden="true">
+        @for (width of [2.75, 5.25, 4.25, 5.5, 4.75, 5.25]; track $index) {
+          <hlm-skeleton class="h-9" [style.width.rem]="width" />
+        }
+      </div>
+    } @else {
+      <hlm-toggle-group
+        type="single"
+        variant="outline"
+        spacing="2"
+        class="flex-wrap"
+        aria-label="Status"
+        [nullable]="false"
+        [value]="status()"
+        (valueChange)="selectStatus($event)"
+      >
+        @for (filter of filters; track filter.value) {
+          <button hlmToggleGroupItem class="px-3" [value]="filter.value">
+            {{ filter.label }} {{ counts()[filter.value] }}
+          </button>
+        }
+      </hlm-toggle-group>
+    }
 
     <div class="relative w-full sm:w-80">
       <ng-icon
@@ -247,33 +291,81 @@
             </td>
           </tr>
         } @empty {
-          <tr class="border-t">
-            <td colspan="7" class="px-6 py-12 text-center text-muted-foreground">
-              @if (bookings.isLoading()) {
-                Loading bookings…
-              } @else if (bookings.error()) {
-                The bookings couldn’t be loaded.
-                <button
-                  hlmBtn
-                  variant="link"
-                  type="button"
-                  class="h-auto p-0"
-                  (click)="bookings.reload()"
-                >
-                  Try again
-                </button>
-              } @else if (counts().All) {
-                No bookings match.
-              } @else {
-                No bookings on this day.
-              }
-            </td>
-          </tr>
+          @if (loading()) {
+            @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+              <tr class="border-t" aria-hidden="true">
+                <td class="py-5 pr-4 pl-6"><hlm-skeleton class="h-3.5 w-22" /></td>
+                <td class="py-4 pr-4">
+                  <hlm-skeleton class="h-3.5 w-35" />
+                  <hlm-skeleton class="mt-1.5 h-2.5 w-25" />
+                </td>
+                <td class="py-5 pr-4"><hlm-skeleton class="h-3.5 w-6" /></td>
+                <td class="py-5 pr-4"><hlm-skeleton class="h-3.5 w-8" /></td>
+                <td class="py-5 pr-4"><hlm-skeleton class="h-3.5 w-full" /></td>
+                <td class="py-5 pr-4"><hlm-skeleton class="h-5 w-20 rounded-full" /></td>
+                <td class="py-3 pr-6">
+                  <hlm-skeleton class="ml-auto size-8 rounded-full" />
+                </td>
+              </tr>
+            }
+          } @else {
+            <tr class="border-t">
+              <td colspan="7">
+                @if (bookings.error()) {
+                  <app-empty-state
+                    icon="lucideCircleAlert"
+                    heading="The bookings couldn’t be loaded"
+                  >
+                    <span description>Check your connection and try again.</span>
+                    <button hlmBtn variant="outline" type="button" (click)="bookings.reload()">
+                      Try again
+                    </button>
+                  </app-empty-state>
+                } @else if (counts().All) {
+                  <app-empty-state icon="lucideSearchX" heading="No bookings match">
+                    <span description>Try another name, phone or code, or show every status.</span>
+                    <button hlmBtn variant="outline" type="button" (click)="clearFilters()">
+                      Clear search and filter
+                    </button>
+                  </app-empty-state>
+                } @else {
+                  <app-empty-state
+                    icon="lucideCalendarX"
+                    [heading]="
+                      isToday()
+                        ? 'No bookings today'
+                        : 'No bookings on ' + (dayStart() | date: 'EEEE, d MMMM' : 'UTC')
+                    "
+                  >
+                    <span description>
+                      @if (restaurant.settings.value()?.maxDaysAhead; as days) {
+                        Guests can book online up to {{ days }} days ahead.
+                      }
+                      New bookings show up here.
+                    </span>
+                    @if (!isToday()) {
+                      <button hlmBtn variant="outline" type="button" (click)="goToDay(0)">
+                        <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+                        Back to today
+                      </button>
+                    }
+                  </app-empty-state>
+                }
+              </td>
+            </tr>
+          }
         }
       </tbody>
     </table>
   </div>
 </div>
+
+<ng-template #statSkeleton>
+  <div class="flex flex-col gap-2 py-1" aria-hidden="true">
+    <hlm-skeleton class="h-7 w-10" />
+    <hlm-skeleton class="h-2.5 w-20" />
+  </div>
+</ng-template>
 
 <ng-template #menu let-b>
   <hlm-dropdown-menu class="w-48">

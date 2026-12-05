@@ -49,6 +49,24 @@
         </div>
       }
 
+      @if (draft.savedGuest(); as saved) {
+        <div
+          class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg bg-muted px-4 py-3 text-sm leading-5"
+        >
+          <p>
+            Welcome back, <span class="font-medium">{{ saved.guestName }}</span>. We filled in your
+            details from last time.
+          </p>
+          <button
+            type="button"
+            class="font-medium underline underline-offset-2 hover:text-foreground/80"
+            (click)="forgetGuest()"
+          >
+            Not you? Clear
+          </button>
+        </div>
+      }
+
       <div class="grid gap-5 sm:grid-cols-2 sm:gap-x-4">
         <div class="flex flex-col gap-2 sm:col-span-2">
           <label hlmLabel for="guest-name">Full name</label>
@@ -82,27 +100,11 @@
 
         <div class="flex flex-col gap-2">
           <label hlmLabel for="guest-phone">Phone</label>
-          <div class="relative">
-            <ng-icon
-              name="lucidePhone"
-              size="16"
-              class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              hlmInput
-              id="guest-phone"
-              type="tel"
-              autocomplete="tel"
-              placeholder="+995555123456"
-              class="pl-9"
-              aria-describedby="guest-phone-error"
-              [forceInvalid]="
-                detailsForm.guestPhone().touched() && detailsForm.guestPhone().invalid()
-              "
-              [formField]="detailsForm.guestPhone"
-            />
-          </div>
+          <app-phone-input
+            inputId="guest-phone"
+            describedBy="guest-phone-error"
+            [formField]="detailsForm.guestPhone"
+          />
           @if (detailsForm.guestPhone().touched() && detailsForm.guestPhone().invalid()) {
             <p id="guest-phone-error" class="text-xs leading-4 text-destructive">
               {{ detailsForm.guestPhone().errors()[0].message }}

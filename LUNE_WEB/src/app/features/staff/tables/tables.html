@@ -48,6 +48,10 @@
       </div>
     </section>
 
-    <app-table-details class="col-span-4" [row]="selected()" (changed)="room.refresh()" />
+    <app-table-details
+      class="staff-aside col-span-4"
+      [row]="selected()"
+      (changed)="room.refresh()"
+    />
   </div>
 </div>

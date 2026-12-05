@@ -73,6 +73,10 @@
   @apply mx-auto w-full max-w-[calc(75rem+4rem)] px-4 md:px-8;
 }
 
+@utility staff-aside {
+  @apply sticky top-0 max-h-[calc(100dvh-4rem)] overflow-y-auto;
+}
+
 @utility eyebrow {
   @apply text-xs leading-4 font-semibold tracking-[0.1em] text-wine uppercase;
 }

@@ -27,7 +27,9 @@
             placeholder="LN-XXXX"
             class="w-full pl-9 uppercase placeholder:normal-case"
             aria-describedby="booking-code-error"
-            [forceInvalid]="findForm.code().touched() && findForm.code().invalid()"
+            [forceInvalid]="
+              (findForm.code().touched() && findForm.code().invalid()) || showNotFoundHint()
+            "
             [formField]="findForm.code"
           />
         </div>
@@ -36,6 +38,10 @@
       @if (findForm.code().touched() && findForm.code().invalid()) {
         <p id="booking-code-error" class="text-xs leading-4 text-destructive">
           {{ findForm.code().errors()[0].message }}
+        </p>
+      } @else if (showNotFoundHint()) {
+        <p id="booking-code-error" class="text-xs leading-4 text-destructive">
+          No booking has this code.
         </p>
       }
     </form>
@@ -55,6 +61,22 @@
         the booking with it.
       </p>
       <a hlmBtn variant="link" routerLink="/book">No booking yet? Book a table</a>
+    </section>
+  } @else if (notFound(); as missing) {
+    <section hlmCard class="py-0" aria-live="polite">
+      <app-empty-state icon="lucideTicket" [heading]="'We can’t find ' + missing">
+        <span description>
+          Check the code in your booking — it’s LN- and 4 letters or numbers.
+          @if (restaurant.displayPhone(); as phone) {
+            Still stuck? Call us at
+            <a
+              class="underline underline-offset-2"
+              [href]="'tel:' + restaurant.settings.value()?.phone"
+              >{{ phone }}</a>.
+          }
+        </span>
+        <a hlmBtn variant="outline" routerLink="/book">Book a table</a>
+      </app-empty-state>
     </section>
   } @else if (loadError(); as error) {
     <div hlmAlert variant="destructive" class="lg:max-w-[calc(66.666%-0.5rem)]">

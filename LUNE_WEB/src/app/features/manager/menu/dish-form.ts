@@ -26,7 +26,13 @@ import {
   validate,
 } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideCircleAlert, lucideUtensils } from '@ng-icons/lucide';
+import {
+  lucideCheck,
+  lucideCircleAlert,
+  lucideImage,
+  lucideLink,
+  lucideUtensils,
+} from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -98,7 +104,9 @@ function toModel(dish: ProductResponse | null, categoryId: string): DishModel {
     HlmTextarea,
     HlmToggleGroupImports,
   ],
-  providers: [provideIcons({ lucideCheck, lucideCircleAlert, lucideUtensils })],
+  providers: [
+    provideIcons({ lucideCheck, lucideCircleAlert, lucideImage, lucideLink, lucideUtensils }),
+  ],
   host: { class: 'block' },
   templateUrl: './dish-form.html',
 })
@@ -124,6 +132,11 @@ export class DishForm {
       ),
   });
 
+  protected readonly imageFailed = linkedSignal({
+    source: () => this.model().imageUrl,
+    computation: () => false,
+  });
+
   protected readonly dishForm = form(this.model, (path) => {
     required(path.name, { message: 'Enter the dish’s name.' });
     maxLength(path.name, 150, { message: 'Use at most 150 characters.' });
@@ -139,13 +152,18 @@ export class DishForm {
       message: 'Use a full http or https link.',
     });
     maxLength(path.imageUrl, 500, { message: 'Use at most 500 characters.' });
+    validate(path.imageUrl, () =>
+      this.imageFailed()
+        ? {
+            kind: 'image',
+            message:
+              'This link doesn’t open an image. Use a direct image link (ends in .jpg, .png or .webp).',
+          }
+        : undefined,
+    );
   });
 
   protected readonly problem = signal<string | null>(null);
-  protected readonly imageFailed = linkedSignal({
-    source: () => this.model().imageUrl,
-    computation: () => false,
-  });
   protected readonly showImage = computed(
     () => /^https?:\/\/\S+$/.test(this.model().imageUrl) && !this.imageFailed(),
   );

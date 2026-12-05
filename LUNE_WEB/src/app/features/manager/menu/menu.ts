@@ -25,6 +25,7 @@ import { firstValueFrom } from 'rxjs';
 import type { AllergenResponse, CategoryResponse, ProductResponse } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
 import { DishForm } from './dish-form';
+import { ERROR_TOAST } from '@core/toast/error-toast';
 
 const ALL = 'all';
 
@@ -141,7 +142,7 @@ export default class Menu {
         isAvailable ? `${dish.name} is back on the menu.` : `${dish.name} is shown as sold out.`,
       );
     } catch (e) {
-      toast.error(problemMessage(toProblemDetails(e)));
+      toast.error(problemMessage(toProblemDetails(e)), ERROR_TOAST);
     } finally {
       this.pending.set(null);
       this.products.reload();
@@ -163,7 +164,7 @@ export default class Menu {
       if (this.selectedId() === dish.id) this.selectedId.set(null);
       close();
     } catch (e) {
-      toast.error(problemMessage(toProblemDetails(e)));
+      toast.error(problemMessage(toProblemDetails(e)), ERROR_TOAST);
     } finally {
       this.pending.set(null);
       this.products.reload();

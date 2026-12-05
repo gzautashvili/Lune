@@ -9,7 +9,6 @@ import {
   max,
   maxLength,
   min,
-  pattern,
   required,
   submit,
 } from '@angular/forms/signals';
@@ -23,7 +22,6 @@ import {
   lucideMail,
   lucideMapPin,
   lucidePencil,
-  lucidePhone,
   lucideUsers,
 } from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/brain/sonner';
@@ -32,6 +30,8 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { PhoneInput } from '@shared/phone-input/phone-input';
+import { validPhone } from '@shared/phone-input/phone';
 import { firstValueFrom } from 'rxjs';
 import type { SettingsResponse, UpdateSettingsRequest } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
@@ -82,7 +82,16 @@ const EMPTY: SettingsModel = {
 
 @Component({
   selector: 'app-settings',
-  imports: [FormField, NgIcon, HlmAlertImports, HlmButton, HlmInput, HlmLabel, HlmSelectImports],
+  imports: [
+    PhoneInput,
+    FormField,
+    NgIcon,
+    HlmAlertImports,
+    HlmButton,
+    HlmInput,
+    HlmLabel,
+    HlmSelectImports,
+  ],
   providers: [
     provideIcons({
       lucideCalendar,
@@ -93,7 +102,6 @@ const EMPTY: SettingsModel = {
       lucideMail,
       lucideMapPin,
       lucidePencil,
-      lucidePhone,
       lucideUsers,
     }),
   ],
@@ -116,9 +124,7 @@ export default class Settings {
     required(path.address, { message: 'Enter the address.' });
     maxLength(path.address, 300, { message: 'Use at most 300 characters.' });
     required(path.phone, { message: 'Enter a phone number.' });
-    pattern(path.phone, /^\+[1-9][0-9]{7,14}$/, {
-      message: 'Use the international format, for example +995322001122.',
-    });
+    validPhone(path.phone);
     required(path.email, { message: 'Enter an email.' });
     email(path.email, { message: 'Enter a valid email.' });
     maxLength(path.email, 256, { message: 'Use at most 256 characters.' });

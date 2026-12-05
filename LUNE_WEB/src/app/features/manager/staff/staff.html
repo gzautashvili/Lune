@@ -65,7 +65,7 @@
     </section>
 
     <form
-      class="col-span-4 flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs"
+      class="staff-aside col-span-4 flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs"
       aria-labelledby="add-host-heading"
       novalidate
       (submit)="create($event)"
@@ -143,25 +143,11 @@
 
       <div class="flex flex-col gap-2">
         <label hlmLabel for="host-phone">Phone</label>
-        <div class="relative">
-          <ng-icon
-            name="lucidePhone"
-            size="16"
-            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <input
-            hlmInput
-            id="host-phone"
-            type="tel"
-            autocomplete="off"
-            placeholder="+995555730730"
-            class="w-full pl-9"
-            aria-describedby="host-phone-error"
-            [forceInvalid]="hostForm.phoneNumber().touched() && hostForm.phoneNumber().invalid()"
-            [formField]="hostForm.phoneNumber"
-          />
-        </div>
+        <app-phone-input
+          inputId="host-phone"
+          describedBy="host-phone-error"
+          [formField]="hostForm.phoneNumber"
+        />
         @if (hostForm.phoneNumber().touched() && hostForm.phoneNumber().invalid()) {
           <p id="host-phone-error" class="text-xs leading-4 text-destructive">
             {{ hostForm.phoneNumber().errors()[0].message }}

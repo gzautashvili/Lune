@@ -8,18 +8,11 @@ import {
   form,
   maxLength,
   minLength,
-  pattern,
   required,
   submit,
 } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import {
-  lucideCircleAlert,
-  lucideLock,
-  lucideMail,
-  lucidePhone,
-  lucideUser,
-} from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideLock, lucideMail, lucideUser } from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmAvatarImports } from '@spartan-ng/helm/avatar';
@@ -27,6 +20,8 @@ import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
+import { PhoneInput } from '@shared/phone-input/phone-input';
+import { validPhone } from '@shared/phone-input/phone';
 import { firstValueFrom } from 'rxjs';
 import type { CreateHostRequest, StaffResponse } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
@@ -36,6 +31,7 @@ const EMPTY: CreateHostRequest = { fullName: '', email: '', phoneNumber: '', pas
 @Component({
   selector: 'app-staff',
   imports: [
+    PhoneInput,
     FormField,
     NgIcon,
     HlmAlertImports,
@@ -45,7 +41,7 @@ const EMPTY: CreateHostRequest = { fullName: '', email: '', phoneNumber: '', pas
     HlmInput,
     HlmLabel,
   ],
-  providers: [provideIcons({ lucideCircleAlert, lucideLock, lucideMail, lucidePhone, lucideUser })],
+  providers: [provideIcons({ lucideCircleAlert, lucideLock, lucideMail, lucideUser })],
   templateUrl: './staff.html',
 })
 export default class Staff {
@@ -69,9 +65,7 @@ export default class Staff {
     email(path.email, { message: 'Enter a valid email.' });
     maxLength(path.email, 256, { message: 'Use at most 256 characters.' });
     required(path.phoneNumber, { message: 'Enter a phone number.' });
-    pattern(path.phoneNumber, /^\+[1-9][0-9]{7,14}$/, {
-      message: 'Use the international format, for example +995555123456.',
-    });
+    validPhone(path.phoneNumber);
     required(path.password, { message: 'Enter a password.' });
     minLength(path.password, 8, { message: 'Use at least 8 characters.' });
     maxLength(path.password, 100, { message: 'Use at most 100 characters.' });

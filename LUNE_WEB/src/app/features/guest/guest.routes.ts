@@ -25,4 +25,9 @@ export default [
     path: 'book',
     loadChildren: () => import('./booking/booking.routes'),
   },
+  {
+    path: '**',
+    title: 'Page not found · Lune',
+    loadComponent: () => import('./not-found/not-found'),
+  },
 ] satisfies Routes;

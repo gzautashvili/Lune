@@ -20,6 +20,7 @@ import { problemMessage, toProblemDetails } from '@core/http/problem-details';
 import { formatPhone } from '@core/restaurant/restaurant.service';
 import { EditBookingForm } from '@features/staff/day-sheet/edit-booking/edit-booking-form';
 import { RoomNow, type TableNow, hhmm, minutesLabel } from '../room-now';
+import { ERROR_TOAST } from '@core/toast/error-toast';
 
 type Action = 'seat' | 'complete' | 'no-show';
 
@@ -139,7 +140,7 @@ export class TableDetails {
       await firstValueFrom(this.http.post(`/api/bookings/${b.id}/${action}`, null));
       toast.success(`${b.guestName} ${ACTION_DONE[action]}.`);
     } catch (e) {
-      toast.error(problemMessage(toProblemDetails(e)));
+      toast.error(problemMessage(toProblemDetails(e)), ERROR_TOAST);
     } finally {
       this.pending.set(false);
       this.changed.emit();

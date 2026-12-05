@@ -1,5 +1,13 @@
-import { Component, computed, inject } from '@angular/core';
-import { IsActiveMatchOptions, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  IsActiveMatchOptions,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArmchair,
@@ -17,6 +25,7 @@ import { HlmAvatarImports } from '@spartan-ng/helm/avatar';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { AuthService } from '@core/auth/auth.service';
+import { filter } from 'rxjs';
 import { ChangePasswordForm } from './change-password/change-password-form';
 
 interface NavLink {
@@ -56,6 +65,16 @@ interface NavLink {
 })
 export class StaffLayout {
   protected readonly auth = inject(AuthService);
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+
+  constructor() {
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.main().nativeElement.scrollTo({ top: 0 }));
+  }
 
   private readonly allLinks: NavLink[] = [
     { path: '/staff', label: 'Day sheet', icon: 'lucideClipboardList' },

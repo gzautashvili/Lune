@@ -21,5 +21,4 @@ export const routes: Routes = [
     component: GuestLayout,
     loadChildren: () => import('@features/guest/guest.routes'),
   },
-  { path: '**', redirectTo: '' },
 ];

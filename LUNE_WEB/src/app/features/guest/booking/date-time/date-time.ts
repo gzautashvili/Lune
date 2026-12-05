@@ -1,16 +1,16 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import type { AvailabilitySlot } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideArrowRight, lucideCalendar } from '@ng-icons/lucide';
+import { lucideArrowLeft, lucideArrowRight } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCard } from '@spartan-ng/helm/card';
-import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
+import { DatePicker } from '@shared/date-picker/date-picker';
 import { BookingDraft, addDays, dayStart, toUtcIso, utcDate } from '../booking-draft';
 import { BookingStepper, ChangeEyebrow } from '../booking-stepper';
 import { BookingBar, BookingSummary } from '../booking-summary';
@@ -31,14 +31,14 @@ interface SlotGroup {
     NgIcon,
     HlmButton,
     HlmCard,
-    HlmInput,
     HlmToggleGroupImports,
+    DatePicker,
     BookingStepper,
     ChangeEyebrow,
     BookingSummary,
     BookingBar,
   ],
-  providers: [provideIcons({ lucideArrowLeft, lucideArrowRight, lucideCalendar })],
+  providers: [provideIcons({ lucideArrowLeft, lucideArrowRight })],
   templateUrl: './date-time.html',
 })
 export default class DateTime {
@@ -46,7 +46,7 @@ export default class DateTime {
   protected readonly restaurant = inject(RestaurantService);
   private readonly router = inject(Router);
 
-  private readonly today = utcDate(new Date());
+  protected readonly today = utcDate(new Date());
 
   protected readonly partySizes = computed(() => {
     const max = this.restaurant.settings.value()?.maxGuests ?? 0;
@@ -70,14 +70,15 @@ export default class DateTime {
       }));
   });
 
-  protected readonly otherDateOpen = signal(false);
-  protected readonly showOtherDate = computed(
+  protected readonly isOtherDate = computed(
     () =>
-      this.otherDateOpen() ||
-      (this.quickDates().length > 0 &&
-        !this.quickDates().some((d) => d.value === this.draft.date())),
+      this.quickDates().length > 0 && !this.quickDates().some((d) => d.value === this.draft.date()),
   );
-  private readonly otherDateInput = viewChild<ElementRef<HTMLInputElement>>('otherDate');
+
+  protected readonly bookingWindowHint = computed(() => {
+    const maxDays = this.restaurant.settings.value()?.maxDaysAhead;
+    return maxDays === undefined ? '' : `Book up to ${maxDays} days ahead`;
+  });
 
   protected readonly availability = httpResource<AvailabilitySlot[]>(() => {
     const exceptBookingId = this.draft.exceptBookingId();
@@ -121,22 +122,14 @@ export default class DateTime {
   }
 
   protected selectDate(value: unknown): void {
-    if (typeof value === 'string') {
-      this.otherDateOpen.set(false);
-      this.draft.date.set(value);
-    }
+    if (typeof value === 'string') this.draft.date.set(value);
   }
 
   protected selectTime(value: unknown): void {
     if (typeof value === 'string') this.draft.startsAt.set(value);
   }
 
-  protected openOtherDate(): void {
-    this.otherDateOpen.set(true);
-    setTimeout(() => this.otherDateInput()?.nativeElement.focus());
-  }
-
-  protected pickOtherDate(value: string): void {
+  protected pickOtherDate(value: string | null): void {
     const last = this.lastDate();
     if (value && value >= this.today && (!last || value <= last)) this.draft.date.set(value);
   }

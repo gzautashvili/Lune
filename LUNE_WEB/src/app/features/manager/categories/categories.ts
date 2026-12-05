@@ -39,6 +39,7 @@ import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { firstValueFrom } from 'rxjs';
 import type { CategoryRequest, CategoryResponse, ProductResponse } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { ERROR_TOAST } from '@core/toast/error-toast';
 
 @Component({
   selector: 'app-categories',
@@ -183,7 +184,10 @@ export default class Categories {
       this.categories.reload();
     } catch (e) {
       const problem = toProblemDetails(e);
-      toast.error(Object.values(problem.errors ?? {}).flat()[0] ?? problemMessage(problem));
+      toast.error(
+        Object.values(problem.errors ?? {}).flat()[0] ?? problemMessage(problem),
+        ERROR_TOAST,
+      );
     } finally {
       this.saving.set(false);
     }
@@ -220,7 +224,7 @@ export default class Categories {
         ),
       );
     } catch (e) {
-      toast.error(problemMessage(toProblemDetails(e)));
+      toast.error(problemMessage(toProblemDetails(e)), ERROR_TOAST);
     } finally {
       this.categories.reload();
     }
@@ -241,7 +245,7 @@ export default class Categories {
       toast.success(`${category.name} is deleted.`);
       close();
     } catch (e) {
-      toast.error(problemMessage(toProblemDetails(e)));
+      toast.error(problemMessage(toProblemDetails(e)), ERROR_TOAST);
     } finally {
       this.deleting.set(false);
       this.categories.reload();

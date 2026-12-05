@@ -5,6 +5,7 @@ import type { BookingResponse, TableAvailability } from '@core/api/api.types';
 import { toast } from '@spartan-ng/brain/sonner';
 import { firstValueFrom } from 'rxjs';
 import { BookingDraft } from './booking-draft';
+import { ERROR_TOAST } from '@core/toast/error-toast';
 
 const needsTime: CanActivateFn = () => {
   const draft = inject(BookingDraft);
@@ -34,7 +35,7 @@ const changeBooking: CanActivateFn = async (route) => {
       http.get<BookingResponse>(`/api/bookings/code/${encodeURIComponent(code)}`),
     );
     if (booking.status !== 'Confirmed') {
-      toast.error('This booking can’t be changed any more.');
+      toast.error('This booking can’t be changed any more.', ERROR_TOAST);
       return back;
     }
     const tables = await firstValueFrom(
@@ -45,7 +46,7 @@ const changeBooking: CanActivateFn = async (route) => {
     draft.startChange(booking, tables.find((table) => table.status === 'Yours') ?? null);
     return true;
   } catch {
-    toast.error('The booking couldn’t be loaded. Please try again.');
+    toast.error('The booking couldn’t be loaded. Please try again.', ERROR_TOAST);
     return back;
   }
 };

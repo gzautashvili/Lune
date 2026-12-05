@@ -47,41 +47,94 @@
         <span class="sr-only">Open menu</span>
       </button>
 
-      <hlm-sheet-content *hlmSheetPortal="let ctx" class="w-72 gap-6 bg-background p-6">
-        <hlm-sheet-header class="p-0">
+      <hlm-sheet-content
+        *hlmSheetPortal="let ctx"
+        class="w-80 max-w-[calc(100vw-2rem)] gap-0 bg-card"
+        [showCloseButton]="false"
+      >
+        <hlm-sheet-header class="flex-row items-center justify-between border-b p-0 pr-2 pl-5">
           <h2
             hlmSheetTitle
-            class="flex items-center gap-2 font-serif text-[1.375rem] leading-7 font-normal italic"
+            class="flex h-14 items-center gap-2 font-serif text-[1.375rem] leading-7 font-normal italic"
           >
             <ng-icon name="lucideMoon" class="text-[22px] text-brass" aria-hidden="true" />
             Lune
           </h2>
+          <button hlmBtn variant="ghost" size="icon" type="button" (click)="ctx.close()">
+            <ng-icon name="lucideX" aria-hidden="true" />
+            <span class="sr-only">Close menu</span>
+          </button>
         </hlm-sheet-header>
 
-        <nav aria-label="Main (mobile)">
+        <nav aria-label="Main (mobile)" class="px-3 py-4">
           <ul class="flex flex-col gap-1">
-            @for (link of links; track link.path) {
+            @for (link of phoneLinks; track link.path) {
               <li>
                 <a
-                  hlmBtn
-                  variant="ghost"
                   [routerLink]="link.path"
                   routerLinkActive
                   ariaCurrentWhenActive="page"
-                  class="w-full justify-start text-base aria-[current=page]:bg-accent"
+                  [routerLinkActiveOptions]="{ exact: link.path === '/' }"
+                  class="flex items-center gap-3 rounded-md p-3 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-muted"
                   (click)="ctx.close()"
                 >
-                  {{ link.label }}
+                  <ng-icon [name]="link.icon" size="20" class="text-[20px]" aria-hidden="true" />
+                  <span class="flex-1 font-serif text-xl leading-7 font-medium">{{
+                    link.label
+                  }}</span>
+                  <ng-icon
+                    name="lucideChevronRight"
+                    class="text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </a>
               </li>
             }
           </ul>
         </nav>
 
-        <a hlmBtn size="lg" routerLink="/book" class="w-full" (click)="ctx.close()">
-          <ng-icon name="lucideCalendar" aria-hidden="true" />
-          Book a table
-        </a>
+        <div class="flex flex-col gap-2 px-6 pt-2">
+          <a hlmBtn size="lg" routerLink="/book" class="w-full" (click)="ctx.close()">
+            <ng-icon name="lucideCalendar" aria-hidden="true" />
+            Book a table
+          </a>
+          <a
+            hlmBtn
+            size="lg"
+            variant="outline"
+            routerLink="/my-booking"
+            class="w-full"
+            (click)="ctx.close()"
+          >
+            <ng-icon name="lucideTicket" aria-hidden="true" />
+            Find my booking
+          </a>
+        </div>
+
+        <div class="flex-1"></div>
+
+        <ul class="flex flex-col gap-3 bg-muted px-6 py-5 text-sm leading-5">
+          @if (shortAddress(); as address) {
+            <li class="flex items-center gap-2.5">
+              <ng-icon name="lucideMapPin" class="shrink-0 text-brass" aria-hidden="true" />
+              {{ address }}
+            </li>
+          }
+          @if (restaurant.openingHours(); as hours) {
+            <li class="flex items-center gap-2.5">
+              <ng-icon name="lucideClock" class="shrink-0 text-brass" aria-hidden="true" />
+              Every day · {{ hours }}
+            </li>
+          }
+          @if (restaurant.displayPhone(); as phone) {
+            <li class="flex items-center gap-2.5">
+              <ng-icon name="lucidePhone" class="shrink-0 text-brass" aria-hidden="true" />
+              <a [href]="'tel:' + restaurant.settings.value()?.phone" class="hover:underline">{{
+                phone
+              }}</a>
+            </li>
+          }
+        </ul>
       </hlm-sheet-content>
     </hlm-sheet>
   </nav>

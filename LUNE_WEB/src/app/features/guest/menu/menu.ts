@@ -4,16 +4,19 @@ import { Component, computed, debounced, linkedSignal, signal } from '@angular/c
 import type { AllergenResponse, CategoryResponse, ProductResponse } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideSearch, lucideSettings2 } from '@ng-icons/lucide';
+import { lucideSearch, lucideSearchX, lucideSettings2 } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCard } from '@spartan-ng/helm/card';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmSeparator } from '@spartan-ng/helm/separator';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
+import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
 import { HlmSwitch } from '@spartan-ng/helm/switch';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { DishCard } from '@shared/dish-card/dish-card';
+import { DishCardSkeleton } from '@shared/dish-card/dish-card-skeleton';
+import { EmptyState } from '@shared/empty-state/empty-state';
 import { DishDetailsOverlay } from '@shared/dish-details/dish-details-overlay';
 
 const ALL = 'all';
@@ -34,12 +37,15 @@ interface MenuSection {
     HlmLabel,
     HlmSeparator,
     HlmSheetImports,
+    HlmSkeleton,
     HlmSwitch,
     HlmToggleGroupImports,
     DishCard,
+    DishCardSkeleton,
     DishDetailsOverlay,
+    EmptyState,
   ],
-  providers: [provideIcons({ lucideSearch, lucideSettings2 })],
+  providers: [provideIcons({ lucideSearch, lucideSearchX, lucideSettings2 })],
   templateUrl: './menu.html',
 })
 export default class Menu {
@@ -105,6 +111,17 @@ export default class Menu {
         dishes: dishes.filter((dish) => dish.categoryId === category.id),
       }))
       .filter((section) => selected !== ALL || section.dishes.length > 0);
+  });
+
+  protected readonly selectedCategory = computed(() =>
+    this.category() === ALL
+      ? null
+      : ((this.categories.value() ?? []).find((c) => c.id === this.category()) ?? null),
+  );
+
+  protected readonly emptyHeading = computed(() => {
+    const search = this.search().trim();
+    return search ? `No dishes match “${search}”` : 'No dishes match your filters';
   });
 
   protected readonly shownCount = computed(() =>

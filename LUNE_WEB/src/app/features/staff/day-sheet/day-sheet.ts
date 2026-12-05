@@ -1,35 +1,44 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArmchair,
+  lucideArrowLeft,
+  lucideCalendarX,
   lucideChevronLeft,
   lucideChevronRight,
+  lucideCircleAlert,
   lucideCircleCheck,
   lucideCopy,
   lucideEllipsis,
   lucidePencil,
   lucideSearch,
+  lucideSearchX,
   lucideUser,
   lucideUserX,
   lucideX,
 } from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmAlertDialog, HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
+import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { firstValueFrom } from 'rxjs';
 import type { BookingResponse, BookingStatus, TableResponse } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
+import { DatePicker } from '@shared/date-picker/date-picker';
+import { EmptyState } from '@shared/empty-state/empty-state';
 import { StatusBadge } from '@shared/status-badge/status-badge';
 import { EditBookingForm } from './edit-booking/edit-booking-form';
+import { ERROR_TOAST } from '@core/toast/error-toast';
 
 type StatusFilter = 'All' | BookingStatus;
 type BookingAction = 'seat' | 'complete' | 'no-show' | 'cancel';
@@ -43,11 +52,11 @@ const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'Cancelled', label: 'Cancelled' },
 ];
 
-const ACTION_DONE: Record<BookingAction, string> = {
-  seat: 'is seated',
-  complete: 'has left — the visit is completed',
-  'no-show': 'is marked as no-show',
-  cancel: 'is cancelled',
+const ACTION_TITLE: Record<BookingAction, string> = {
+  seat: 'Guests seated',
+  complete: 'Visit completed',
+  'no-show': 'Marked as no-show',
+  cancel: 'Booking cancelled',
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -56,9 +65,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
   selector: 'app-day-sheet',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     RouterLink,
     NgIcon,
+    HlmBadge,
     HlmButton,
+    HlmSkeleton,
+    DatePicker,
+    EmptyState,
     HlmInput,
     HlmTooltip,
     HlmAlertDialogImports,
@@ -71,13 +85,17 @@ const DAY_MS = 24 * 60 * 60 * 1000;
   providers: [
     provideIcons({
       lucideArmchair,
+      lucideArrowLeft,
+      lucideCalendarX,
       lucideChevronLeft,
       lucideChevronRight,
+      lucideCircleAlert,
       lucideCircleCheck,
       lucideCopy,
       lucideEllipsis,
       lucidePencil,
       lucideSearch,
+      lucideSearchX,
       lucideUser,
       lucideUserX,
       lucideX,
@@ -100,12 +118,25 @@ export default class DaySheet {
     return date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : this.today();
   });
   protected readonly isToday = computed(() => this.day() === this.today());
+  protected readonly dayStart = computed(() => `${this.day()}T00:00:00Z`);
+  protected readonly dayBadge = computed(() => {
+    const days = Math.round(
+      (Date.parse(this.dayStart()) - Date.parse(`${this.today()}T00:00:00Z`)) / DAY_MS,
+    );
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Tomorrow';
+    if (days === -1) return 'Yesterday';
+    return days > 1 ? `In ${days} days` : `${-days} days ago`;
+  });
 
   protected readonly bookings = httpResource<BookingResponse[]>(() => ({
     url: '/api/bookings',
     params: { date: this.day() },
   }));
   private readonly tables = httpResource<TableResponse[]>(() => '/api/tables');
+  protected readonly loading = computed(
+    () => this.bookings.isLoading() && !this.bookings.hasValue(),
+  );
 
   protected readonly status = signal<StatusFilter>('All');
   protected readonly search = signal('');
@@ -178,6 +209,14 @@ export default class DaySheet {
   protected readonly freeTables = computed(() => {
     const tables = (this.tables.value() ?? []).filter((t) => t.isActive);
     if (!tables.length) return null;
+    if (!this.isToday()) {
+      const booked = new Set(this.active().map((b) => b.tableId));
+      return {
+        free: tables.filter((t) => !booked.has(t.id)).length,
+        total: tables.length,
+        until: null,
+      };
+    }
     const now = this.now();
     const taken = new Set(
       this.active()
@@ -215,6 +254,16 @@ export default class DaySheet {
     void this.router.navigate([], { queryParams: { date: date === this.today() ? null : date } });
   }
 
+  protected setDay(day: string | null): void {
+    if (!day) return;
+    void this.router.navigate([], { queryParams: { date: day === this.today() ? null : day } });
+  }
+
+  protected clearFilters(): void {
+    this.status.set('All');
+    this.search.set('');
+  }
+
   protected selectStatus(value: StatusFilter | StatusFilter[] | null | undefined): void {
     if (typeof value === 'string') this.status.set(value);
   }
@@ -234,9 +283,9 @@ export default class DaySheet {
   protected async copyCode(b: BookingResponse): Promise<void> {
     try {
       await navigator.clipboard.writeText(b.code);
-      toast.success(`Copied ${b.code}.`);
+      toast.info('Code copied', { description: `${b.code} is on your clipboard.` });
     } catch {
-      toast.error('Couldn’t copy the code.');
+      toast.error('Couldn’t copy the code.', ERROR_TOAST);
     }
   }
 
@@ -264,11 +313,13 @@ export default class DaySheet {
     this.pending.set(b.id);
     try {
       await firstValueFrom(this.http.post(`/api/bookings/${b.id}/${action}`, null));
-      toast.success(`${b.guestName} ${ACTION_DONE[action]}.`);
+      toast.success(ACTION_TITLE[action], {
+        description: `${b.guestName} · ${b.guests} ${b.guests === 1 ? 'guest' : 'guests'} at Table ${b.tableNumber}`,
+      });
       this.bookings.reload();
       return true;
     } catch (e) {
-      toast.error(problemMessage(toProblemDetails(e)));
+      toast.error(problemMessage(toProblemDetails(e)), ERROR_TOAST);
       this.bookings.reload();
       return false;
     } finally {

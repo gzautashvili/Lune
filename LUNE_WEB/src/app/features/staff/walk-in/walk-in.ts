@@ -1,14 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
-import { FormField, form, maxLength, pattern, required, submit } from '@angular/forms/signals';
+import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArmchair,
   lucideCircleAlert,
   lucideInfo,
   lucideMinus,
-  lucidePhone,
   lucidePlus,
   lucideUser,
 } from '@ng-icons/lucide';
@@ -19,6 +18,8 @@ import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmSeparator } from '@spartan-ng/helm/separator';
 import { HlmTextarea } from '@spartan-ng/helm/textarea';
+import { PhoneInput } from '@shared/phone-input/phone-input';
+import { validPhone } from '@shared/phone-input/phone';
 import { firstValueFrom } from 'rxjs';
 import type { BookingCreatedResponse, CreateWalkInRequest } from '@core/api/api.types';
 import { type ProblemDetails, problemMessage, toProblemDetails } from '@core/http/problem-details';
@@ -33,6 +34,7 @@ const EMPTY_DETAILS = { guestName: '', guestPhone: '', note: '' };
 @Component({
   selector: 'app-walk-in',
   imports: [
+    PhoneInput,
     DatePipe,
     FormField,
     NgIcon,
@@ -52,7 +54,6 @@ const EMPTY_DETAILS = { guestName: '', guestPhone: '', note: '' };
       lucideCircleAlert,
       lucideInfo,
       lucideMinus,
-      lucidePhone,
       lucidePlus,
       lucideUser,
     }),
@@ -135,9 +136,7 @@ export default class WalkIn {
     required(path.guestName, { message: 'Enter the guest’s name.' });
     maxLength(path.guestName, 100, { message: 'Use at most 100 characters.' });
     required(path.guestPhone, { message: 'Enter a phone number.' });
-    pattern(path.guestPhone, /^\+[1-9][0-9]{7,14}$/, {
-      message: 'Use the international format, for example +995555123456.',
-    });
+    validPhone(path.guestPhone);
     maxLength(path.note, NOTE_MAX, { message: `Use at most ${NOTE_MAX} characters.` });
   });
 

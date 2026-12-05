@@ -86,24 +86,19 @@
             }
           </hlm-toggle-group>
 
-          @if (showOtherDate()) {
-            <input
-              #otherDate
-              hlmInput
-              type="date"
-              aria-label="Other date"
-              class="h-9 w-auto"
-              [min]="quickDates()[0]?.value"
-              [max]="lastDate()"
-              [value]="draft.date()"
-              (change)="pickOtherDate(otherDate.value)"
-            />
-          } @else {
-            <button hlmBtn variant="ghost" size="sm" type="button" (click)="openOtherDate()">
-              <ng-icon name="lucideCalendar" aria-hidden="true" />
-              Other date
-            </button>
-          }
+          <app-date-picker
+            sheet
+            [value]="draft.date()"
+            (valueChange)="pickOtherDate($event)"
+            [min]="today"
+            [max]="lastDate()"
+            [hint]="bookingWindowHint()"
+            [active]="isOtherDate()"
+            [label]="isOtherDate() ? null : 'Other date'"
+            [ariaLabel]="isOtherDate() ? null : 'Pick another date'"
+            triggerClass="h-9 max-sm:w-full"
+            class="max-sm:w-full"
+          />
         </div>
       </section>
 

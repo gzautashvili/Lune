@@ -1,6 +1,6 @@
-using LUNE_API.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using LUNE_API.Domain.Entities;
+using LUNE_API.Domain.Enums;
 
 namespace LUNE_API.Persistence.Seeding;
 

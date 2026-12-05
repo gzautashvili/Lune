@@ -88,6 +88,13 @@
       <div class="lg:sticky lg:top-24">
         <div hlmCard class="gap-5 p-5">
           <h2 id="category-label" class="font-sans text-sm leading-5 font-semibold">Category</h2>
+          @if (!categories.hasValue()) {
+            <div class="flex flex-col gap-3 px-0 py-1" aria-hidden="true">
+              @for (width of [8, 6.25, 7, 6.75, 7.5, 5.25]; track $index) {
+                <hlm-skeleton class="h-3.5" [style.width.rem]="width" />
+              }
+            </div>
+          }
           @if (categories.value(); as categories) {
             <hlm-toggle-group
               type="single"
@@ -148,17 +155,36 @@
           </button>
         </div>
       } @else if (dishes() === null || !categories.hasValue()) {
-        <ul class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
-          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
-            <li class="h-81 animate-pulse rounded-xl bg-muted"></li>
-          }
-        </ul>
-      } @else if (shownCount() === 0) {
-        <div hlmCard class="items-center gap-3 p-10 text-center">
-          <p class="font-serif text-xl leading-7">No dishes match your filters</p>
-          <p class="text-sm text-muted-foreground">Try another search or remove a filter.</p>
-          <button hlmBtn variant="outline" (click)="clearFilters()">Clear filters</button>
+        <div class="flex flex-col gap-4" aria-hidden="true">
+          <div class="flex items-center gap-2">
+            <hlm-skeleton class="h-8 w-30" />
+            <hlm-skeleton class="h-4 w-16" />
+          </div>
+          <ul class="grid gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
+            @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+              <li><app-dish-card-skeleton /></li>
+            }
+          </ul>
         </div>
+      } @else if (shownCount() === 0) {
+        <section aria-labelledby="no-dishes" class="flex flex-col gap-4">
+          @if (selectedCategory(); as selected) {
+            <div class="flex items-center gap-2 max-lg:sr-only">
+              <p class="font-serif text-2xl leading-8 font-medium">{{ selected.name }}</p>
+              <span class="text-sm leading-5 text-muted-foreground">· {{ dishesLabel(0) }}</span>
+            </div>
+          }
+          <div hlmCard class="py-0">
+            <app-empty-state id="no-dishes" icon="lucideSearchX" [heading]="emptyHeading()">
+              <span description>
+                Try another word, pick another category or show the dishes you hid by allergen.
+              </span>
+              <button hlmBtn variant="outline" type="button" (click)="clearFilters()">
+                Clear search and filters
+              </button>
+            </app-empty-state>
+          </div>
+        </section>
       } @else {
         @for (section of sections(); track section.category.id) {
           <section
@@ -221,6 +247,13 @@
     <h3 [id]="'allergens-' + place" class="font-sans text-sm leading-5 font-semibold">
       Hide dishes with
     </h3>
+    @if (!allergens.hasValue()) {
+      <div class="flex flex-wrap gap-2" aria-hidden="true">
+        @for (width of [4.25, 3.5, 3.5, 3.5, 3.75, 5, 5, 4.25, 5, 5.5]; track $index) {
+          <hlm-skeleton class="h-9" [style.width.rem]="width" />
+        }
+      </div>
+    }
     @if (allergens.value(); as allergens) {
       <hlm-toggle-group
         type="multiple"
