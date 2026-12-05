@@ -1,0 +1,60 @@
+<div class="grid min-h-dvh lg:grid-cols-2">
+  <section class="hidden flex-col justify-between bg-primary p-16 text-primary-foreground lg:flex">
+    <p class="font-serif text-2xl italic">Lune</p>
+    <p class="max-w-md font-serif text-4xl">“Every table, every evening, on one sheet.”</p>
+  </section>
+
+  <section class="flex items-center justify-center p-6">
+    <form
+      class="w-full max-w-sm space-y-5 rounded-xl border bg-card p-8 shadow-md"
+      novalidate
+      (submit)="logIn($event)"
+    >
+      <div>
+        <h1 class="text-2xl">Staff login</h1>
+        <p class="mt-1 text-sm text-muted-foreground">
+          Guests don’t need an account — they use their booking code.
+        </p>
+      </div>
+
+      <div class="space-y-2">
+        <label hlmLabel for="email">Email</label>
+        <input
+          hlmInput
+          id="email"
+          type="email"
+          autocomplete="username"
+          class="w-full"
+          [formField]="loginForm.email"
+        />
+        @if (loginForm.email().touched() && loginForm.email().invalid()) {
+          <p class="text-sm text-destructive">{{ loginForm.email().errors()[0].message }}</p>
+        }
+      </div>
+
+      <div class="space-y-2">
+        <label hlmLabel for="password">Password</label>
+        <input
+          hlmInput
+          id="password"
+          type="password"
+          autocomplete="current-password"
+          class="w-full"
+          [formField]="loginForm.password"
+        />
+        @if (loginForm.password().touched() && loginForm.password().invalid()) {
+          <p class="text-sm text-destructive">{{ loginForm.password().errors()[0].message }}</p>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="text-sm text-destructive" role="alert">{{ error() }}</p>
+      }
+
+      <button hlmBtn type="submit" class="w-full" [disabled]="loginForm().submitting()">
+        <ng-icon name="lucideLogIn" aria-hidden="true" />
+        Log in
+      </button>
+    </form>
+  </section>
+</div>

@@ -1,0 +1,42 @@
+<div class="flex min-h-dvh">
+  <aside class="flex w-60 shrink-0 flex-col border-r bg-card p-4">
+    <a routerLink="/staff" class="mb-8 flex items-center gap-2 px-2 font-serif text-2xl italic">
+      <ng-icon name="lucideMoon" class="text-brass" aria-hidden="true" />
+      Lune
+      <span class="rounded-full bg-muted px-2 py-0.5 font-sans text-xs not-italic">
+        {{ auth.user()?.role }}
+      </span>
+    </a>
+
+    <nav class="flex flex-1 flex-col gap-1" aria-label="Staff">
+      @for (link of links(); track link.path) {
+        <a
+          [routerLink]="link.path"
+          routerLinkActive="bg-accent font-medium text-foreground"
+          [routerLinkActiveOptions]="{ exact: link.path === '/staff' }"
+          class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent"
+        >
+          <ng-icon [name]="link.icon" aria-hidden="true" />
+          {{ link.label }}
+        </a>
+      }
+    </nav>
+
+    <div class="border-t pt-4 text-sm">
+      <p class="font-medium">{{ auth.user()?.name }}</p>
+      <p class="mb-3 text-xs text-muted-foreground">{{ auth.user()?.email }}</p>
+      <button
+        type="button"
+        class="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+        (click)="auth.logout()"
+      >
+        <ng-icon name="lucideLogOut" aria-hidden="true" />
+        Log out
+      </button>
+    </div>
+  </aside>
+
+  <main class="flex-1 p-8 lg:p-10">
+    <router-outlet />
+  </main>
+</div>

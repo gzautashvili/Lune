@@ -1,0 +1,62 @@
+import { Component, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideArmchair,
+  lucideClipboardList,
+  lucideLayoutGrid,
+  lucideLogOut,
+  lucideMoon,
+  lucideSettings2,
+  lucideUserPlus,
+  lucideUsers,
+  lucideUtensils,
+} from '@ng-icons/lucide';
+import { AuthService } from '@core/auth/auth.service';
+
+interface NavLink {
+  path: string;
+  label: string;
+  icon: string;
+  managerOnly?: boolean;
+}
+
+@Component({
+  selector: 'app-staff-layout',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon],
+  providers: [
+    provideIcons({
+      lucideArmchair,
+      lucideClipboardList,
+      lucideLayoutGrid,
+      lucideLogOut,
+      lucideMoon,
+      lucideSettings2,
+      lucideUserPlus,
+      lucideUsers,
+      lucideUtensils,
+    }),
+  ],
+  templateUrl: './staff-layout.html',
+})
+export class StaffLayout {
+  protected readonly auth = inject(AuthService);
+
+  private readonly allLinks: NavLink[] = [
+    { path: '/staff', label: 'Day sheet', icon: 'lucideClipboardList' },
+    { path: '/staff/walk-in', label: 'Walk-in', icon: 'lucideUserPlus' },
+    { path: '/staff/tables', label: 'Tables', icon: 'lucideLayoutGrid' },
+    { path: '/staff/manager/menu', label: 'Menu', icon: 'lucideUtensils', managerOnly: true },
+    {
+      path: '/staff/manager/settings',
+      label: 'Settings',
+      icon: 'lucideSettings2',
+      managerOnly: true,
+    },
+    { path: '/staff/manager/staff', label: 'Staff', icon: 'lucideUsers', managerOnly: true },
+  ];
+
+  protected readonly links = computed(() =>
+    this.allLinks.filter((link) => !link.managerOnly || this.auth.isManager()),
+  );
+}

@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="Work" pattern="file:*/&amp;&amp;!file:*/node_modules//*&amp;&amp;!file:node_modules//*&amp;&amp;!file:*/dist//*&amp;&amp;!file:*/.tanstack//*" />
+</component>

@@ -1,0 +1,84 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css';
+
+@import '@spartan-ng/brain/hlm-tailwind-preset.css';
+@import '@fontsource-variable/dm-sans/wght.css';
+@import '@fontsource-variable/playfair-display/wght.css';
+@import '@fontsource-variable/playfair-display/wght-italic.css';
+
+@source '../libs/ui';
+
+:root {
+  color-scheme: light;
+
+  --font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Playfair Display Variable', ui-serif, Georgia, serif;
+  --radius: 0.5rem;
+
+  --background: #f7f3eb;
+  --foreground: #1e2721;
+  --card: #fffdf8;
+  --card-foreground: #1e2721;
+  --popover: #fffdf8;
+  --popover-foreground: #1e2721;
+  --primary: #1f4d3a;
+  --primary-foreground: #fdfbf7;
+  --secondary: #eae2d2;
+  --secondary-foreground: #1e2721;
+  --muted: #efe8da;
+  --muted-foreground: #6b6a60;
+  --accent: #f0e9dc;
+  --accent-foreground: #1e2721;
+  --destructive: #a3262e;
+  --border: #e5dccb;
+  --input: #ddd2be;
+  --ring: #1f4d3a;
+
+  --wine: #7a1f2b;
+  --brass: #b08d57;
+
+  --status-confirmed: #2b5c8a;
+  --status-seated: #b7791f;
+  --status-completed: #2f7d4f;
+  --status-no-show: #7a1f2b;
+  --status-cancelled: #8a867a;
+
+  --table-free: #e4efe6;
+  --table-free-border: #93bfa0;
+  --table-taken: #ece6da;
+}
+
+@theme inline {
+  --font-serif: var(--font-serif);
+
+  --color-wine: var(--wine);
+  --color-brass: var(--brass);
+
+  --color-status-confirmed: var(--status-confirmed);
+  --color-status-seated: var(--status-seated);
+  --color-status-completed: var(--status-completed);
+  --color-status-no-show: var(--status-no-show);
+  --color-status-cancelled: var(--status-cancelled);
+
+  --color-table-free: var(--table-free);
+  --color-table-free-border: var(--table-free-border);
+  --color-table-taken: var(--table-taken);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-serif;
+  }
+}
