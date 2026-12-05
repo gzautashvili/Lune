@@ -11,4 +11,13 @@ export default [
     title: 'Menu · Lune',
     loadComponent: () => import('./menu/menu'),
   },
+  {
+    path: 'my-booking',
+    title: 'My booking · Lune',
+    loadComponent: () => import('./my-booking/my-booking'),
+  },
+  {
+    path: 'book',
+    loadChildren: () => import('./booking/booking.routes'),
+  },
 ] satisfies Routes;

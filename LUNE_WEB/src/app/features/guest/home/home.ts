@@ -1,9 +1,9 @@
 import { DecimalPipe, NgOptimizedImage } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { ProductResponse, ReviewPage, ReviewSummaryResponse } from '@core/api/api.types';
-import { RestaurantService } from '@core/restaurant/restaurant.service';
+import { RestaurantService, formatDuration } from '@core/restaurant/restaurant.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowRight,
@@ -16,11 +16,11 @@ import {
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCard } from '@spartan-ng/helm/card';
 import { DishCard } from '@shared/dish-card/dish-card';
+import { DishDetailsOverlay } from '@shared/dish-details/dish-details-overlay';
 import { ReviewCard } from '@shared/review-card/review-card';
 
 interface Fact {
   icon: string;
-  /** Desktop wording, and the shorter phone wording from the Figma phone frame. */
   title: string;
   shortTitle: string;
   detail: string;
@@ -37,6 +37,7 @@ interface Fact {
     HlmButton,
     HlmCard,
     DishCard,
+    DishDetailsOverlay,
     ReviewCard,
   ],
   providers: [
@@ -53,6 +54,7 @@ interface Fact {
 })
 export default class Home {
   private readonly restaurant = inject(RestaurantService);
+  protected readonly openDish = signal<ProductResponse | null>(null);
 
   protected readonly products = httpResource<ProductResponse[]>(() => '/api/products');
   protected readonly summary = httpResource<ReviewSummaryResponse>(() => '/api/reviews/summary');
@@ -61,7 +63,6 @@ export default class Home {
     params: { pageSize: 3 },
   }));
 
-  /** One available dish from each of the first four categories (the API orders by category). */
   protected readonly featuredDishes = computed(() => {
     const featured = new Map<string, ProductResponse>();
     for (const dish of this.products.value() ?? []) {
@@ -70,13 +71,12 @@ export default class Home {
     return [...featured.values()].slice(0, 4);
   });
 
-  /** The booking policy from the restaurant's settings, in the guest's words. */
   protected readonly facts = computed<Fact[] | null>(() => {
     const settings = this.restaurant.settings.value();
     const hours = this.restaurant.openingHours();
     if (!settings || !hours) return null;
 
-    const ahead = duration(settings.minMinutesAhead);
+    const ahead = formatDuration(settings.minMinutesAhead);
     const days = `${settings.maxDaysAhead} ${settings.maxDaysAhead === 1 ? 'day' : 'days'} ahead`;
     const guests = `1 – ${settings.maxGuests} guests`;
     const deadline = `${settings.changeDeadlineHours} h before`;
@@ -111,11 +111,4 @@ export default class Home {
       },
     ];
   });
-}
-
-/** 60 → "1 hour", 120 → "2 hours", 90 → "90 minutes". */
-function duration(minutes: number): string {
-  if (minutes % 60 !== 0) return `${minutes} minutes`;
-  const hours = minutes / 60;
-  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
 }

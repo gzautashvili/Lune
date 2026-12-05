@@ -1,0 +1,266 @@
+<div class="page-container flex flex-col gap-6 py-6 lg:gap-8 lg:py-12">
+  <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex flex-col gap-1 lg:gap-2">
+      <p class="eyebrow">Booking code</p>
+      <h1 class="text-3xl leading-9 lg:text-[2.5rem] lg:leading-12 lg:tracking-[-0.5px]">
+        My booking
+      </h1>
+    </div>
+
+    <form class="flex flex-col gap-2 lg:w-[23.5rem]" novalidate (submit)="find($event)">
+      <label hlmLabel for="booking-code">Booking code</label>
+      <div class="flex gap-2">
+        <div class="relative min-w-0 flex-1">
+          <ng-icon
+            name="lucideTicket"
+            size="16"
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            hlmInput
+            id="booking-code"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="LN-XXXX"
+            class="w-full pl-9 uppercase placeholder:normal-case"
+            aria-describedby="booking-code-error"
+            [forceInvalid]="findForm.code().touched() && findForm.code().invalid()"
+            [formField]="findForm.code"
+          />
+        </div>
+        <button hlmBtn variant="secondary" type="submit">Find</button>
+      </div>
+      @if (findForm.code().touched() && findForm.code().invalid()) {
+        <p id="booking-code-error" class="text-xs leading-4 text-destructive">
+          {{ findForm.code().errors()[0].message }}
+        </p>
+      }
+    </form>
+  </div>
+
+  @if (!code()) {
+    <section hlmCard class="items-center gap-3 p-8 text-center lg:max-w-[calc(66.666%-0.5rem)]">
+      <span
+        class="flex size-12 items-center justify-center rounded-full bg-muted text-brass"
+        aria-hidden="true"
+      >
+        <ng-icon name="lucideTicket" size="24" />
+      </span>
+      <h2 class="text-xl leading-7 font-medium">Find your booking</h2>
+      <p class="max-w-sm text-sm leading-5 text-muted-foreground">
+        Enter the code you got when you booked, for example LN-G5FW. You can see, change or cancel
+        the booking with it.
+      </p>
+      <a hlmBtn variant="link" routerLink="/book">No booking yet? Book a table</a>
+    </section>
+  } @else if (loadError(); as error) {
+    <div hlmAlert variant="destructive" class="lg:max-w-[calc(66.666%-0.5rem)]">
+      <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+      <h2 hlmAlertTitle class="font-sans">{{ error.title }}</h2>
+      <p hlmAlertDescription>{{ error.message }}</p>
+    </div>
+  } @else if (booking.value(); as b) {
+    @let showActions = canChange();
+
+    @if (cancelError(); as message) {
+      <div hlmAlert variant="destructive" class="lg:max-w-[calc(66.666%-0.5rem)]" role="alert">
+        <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+        <h2 hlmAlertTitle class="font-sans">The booking couldn’t be cancelled</h2>
+        <p hlmAlertDescription>{{ message }}</p>
+      </div>
+    }
+
+    <div
+      class="grid items-start gap-4 transition-opacity lg:grid-cols-12 lg:gap-6"
+      [class.opacity-60]="booking.isLoading()"
+    >
+      <section
+        hlmCard
+        aria-labelledby="booking-when"
+        class="gap-4 p-4 lg:col-span-8 lg:gap-5 lg:p-6"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <h2 id="booking-when" class="text-2xl leading-8 font-medium">
+              <span class="lg:hidden">{{ b.startsAt | date: 'EEE, d MMMM' : 'UTC' }}</span>
+              <span class="hidden lg:inline">{{ b.startsAt | date: 'EEEE, d MMMM' : 'UTC' }}</span>
+            </h2>
+            <p class="text-sm leading-5 text-muted-foreground lg:text-base lg:leading-6">
+              {{ b.startsAt | date: 'HH:mm' : 'UTC' }} – {{ b.endsAt | date: 'HH:mm' : 'UTC' }} ·
+              Table {{ b.tableNumber }} · {{ guestsLabel(b.guests) }}
+            </p>
+          </div>
+          <app-status-badge [status]="b.status" class="shrink-0" />
+        </div>
+
+        <hlm-separator />
+
+        <dl
+          class="flex flex-col gap-4 text-sm leading-5 lg:grid lg:grid-cols-3 lg:gap-x-6 lg:gap-y-5"
+        >
+          <div class="hidden flex-col gap-1 lg:flex">
+            <dt class="text-xs leading-4 text-muted-foreground">Code</dt>
+            <dd class="font-medium">{{ b.code }}</dd>
+          </div>
+          <div class="flex justify-between gap-4 lg:flex-col lg:gap-1">
+            <dt class="text-muted-foreground lg:text-xs lg:leading-4">Name</dt>
+            <dd class="text-right font-medium break-words lg:text-left">{{ b.guestName }}</dd>
+          </div>
+          <div class="flex justify-between gap-4 lg:flex-col lg:gap-1">
+            <dt class="text-muted-foreground lg:text-xs lg:leading-4">Phone</dt>
+            <dd class="text-right font-medium lg:text-left">{{ b.guestPhone }}</dd>
+          </div>
+          @if (b.guestEmail) {
+            <div class="flex justify-between gap-4 lg:flex-col lg:gap-1">
+              <dt class="text-muted-foreground lg:text-xs lg:leading-4">Email</dt>
+              <dd class="min-w-0 text-right font-medium break-all lg:text-left">
+                {{ b.guestEmail }}
+              </dd>
+            </div>
+          }
+          @if (b.occasion !== 'None') {
+            <div class="flex justify-between gap-4 lg:flex-col lg:gap-1">
+              <dt class="text-muted-foreground lg:text-xs lg:leading-4">Occasion</dt>
+              <dd class="text-right font-medium lg:text-left">{{ b.occasion }}</dd>
+            </div>
+          }
+          @if (b.note) {
+            <div class="flex justify-between gap-4 lg:col-span-3 lg:flex-col lg:gap-1">
+              <dt class="shrink-0 text-muted-foreground lg:text-xs lg:leading-4">Note</dt>
+              <dd
+                class="text-right font-medium break-words lg:text-left lg:font-serif lg:text-lg lg:leading-7 lg:font-normal lg:italic"
+              >
+                {{ b.note }}
+              </dd>
+            </div>
+          }
+        </dl>
+
+        @if (showActions) {
+          <hlm-separator class="max-lg:hidden" />
+          <div class="hidden gap-3 lg:flex">
+            <ng-container *ngTemplateOutlet="cancelDialog" />
+          </div>
+        }
+      </section>
+
+      <div class="flex flex-col gap-4 lg:col-span-4">
+        @switch (b.status) {
+          @case ('Confirmed') {
+            @if (deadline(); as deadline) {
+              <div hlmAlert class="border-status-confirmed text-status-confirmed">
+                <ng-icon name="lucideInfo" aria-hidden="true" />
+                @if (showActions) {
+                  <h2 hlmAlertTitle class="font-sans">Change deadline</h2>
+                  <p hlmAlertDescription class="text-status-confirmed">
+                    You can cancel online until
+                    {{ deadline | date: 'EEE, d MMM' : 'UTC' }} at
+                    {{ deadline | date: 'HH:mm' : 'UTC' }}.
+                    @if (restaurant.displayPhone(); as phone) {
+                      After that, call {{ phone }}.
+                    }
+                  </p>
+                } @else {
+                  <h2 hlmAlertTitle class="font-sans">Too late to change online</h2>
+                  <p hlmAlertDescription class="text-status-confirmed">
+                    Online changes closed on
+                    {{ deadline | date: 'EEE, d MMM' : 'UTC' }} at
+                    {{ deadline | date: 'HH:mm' : 'UTC' }}.
+                    @if (restaurant.displayPhone(); as phone) {
+                      To change or cancel, call {{ phone }}.
+                    }
+                  </p>
+                }
+              </div>
+            }
+            @if (showActions) {
+              <div class="flex flex-col gap-3 lg:hidden">
+                <ng-container *ngTemplateOutlet="cancelDialog; context: { $implicit: true }" />
+              </div>
+            }
+          }
+          @case ('Seated') {
+            <section hlmCard class="gap-2 p-5">
+              <h2 class="font-sans text-sm leading-5 font-medium">You’re at the table</h2>
+              <p class="text-xs leading-4 text-muted-foreground">Enjoy your meal.</p>
+            </section>
+          }
+          @case ('Completed') {
+            <section hlmCard class="items-start gap-2 p-5">
+              <h2 class="font-sans text-sm leading-5 font-medium">Thanks for visiting!</h2>
+              <p class="text-xs leading-4 text-muted-foreground">Tell other guests how it was.</p>
+              <a hlmBtn size="sm" routerLink="/reviews" [queryParams]="{ code: b.code }">
+                <ng-icon name="lucideStar" aria-hidden="true" />
+                Review your visit
+              </a>
+            </section>
+          }
+          @case ('Cancelled') {
+            <section hlmCard class="items-start gap-2 p-5">
+              <h2 class="font-sans text-sm leading-5 font-medium">Booking cancelled</h2>
+              <p class="text-xs leading-4 text-muted-foreground">The table is free again.</p>
+              <a hlmBtn size="sm" variant="outline" routerLink="/book">
+                <ng-icon name="lucideCalendar" aria-hidden="true" />
+                Book again
+              </a>
+            </section>
+          }
+          @case ('NoShow') {
+            <section hlmCard class="gap-2 p-5">
+              <h2 class="font-sans text-sm leading-5 font-medium">Marked as no-show</h2>
+              <p class="text-xs leading-4 text-muted-foreground">
+                We waited, but you did not arrive.
+              </p>
+            </section>
+          }
+        }
+      </div>
+    </div>
+
+    <ng-template #cancelDialog let-wide>
+      <hlm-alert-dialog>
+        <button
+          hlmBtn
+          hlmAlertDialogTrigger
+          variant="destructive"
+          type="button"
+          [size]="wide ? 'lg' : 'default'"
+          [class.w-full]="wide"
+        >
+          <ng-icon name="lucideX" aria-hidden="true" />
+          Cancel booking
+        </button>
+        <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+          <hlm-alert-dialog-header>
+            <h2 hlmAlertDialogTitle class="font-sans">Cancel this booking?</h2>
+            <p hlmAlertDialogDescription>
+              Table {{ b.tableNumber }} on {{ b.startsAt | date: 'EEE, d MMM' : 'UTC' }} at
+              {{ b.startsAt | date: 'HH:mm' : 'UTC' }} will be given to other guests. This can’t be
+              undone.
+            </p>
+          </hlm-alert-dialog-header>
+          <hlm-alert-dialog-footer>
+            <button hlmAlertDialogCancel variant="outline" type="button">Keep booking</button>
+            <button
+              hlmAlertDialogAction
+              variant="destructive"
+              type="button"
+              [disabled]="cancelling()"
+              (click)="cancel(() => ctx.close())"
+            >
+              {{ cancelling() ? 'Cancelling…' : 'Cancel booking' }}
+            </button>
+          </hlm-alert-dialog-footer>
+        </hlm-alert-dialog-content>
+      </hlm-alert-dialog>
+    </ng-template>
+  } @else {
+    <div class="grid gap-4 lg:grid-cols-12 lg:gap-6" aria-hidden="true">
+      <div class="h-80 animate-pulse rounded-xl bg-muted lg:col-span-8"></div>
+      <div class="h-28 animate-pulse rounded-xl bg-muted lg:col-span-4"></div>
+    </div>
+  }
+</div>

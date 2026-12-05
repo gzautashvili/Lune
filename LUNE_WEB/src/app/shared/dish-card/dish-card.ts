@@ -1,19 +1,22 @@
 import { CurrencyPipe, NgOptimizedImage } from '@angular/common';
-import { Component, booleanAttribute, computed, input, signal } from '@angular/core';
+import { Component, booleanAttribute, computed, input, output, signal } from '@angular/core';
 import type { ProductResponse } from '@core/api/api.types';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideUtensils } from '@ng-icons/lucide';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmCard } from '@spartan-ng/helm/card';
 
-/** A dish from the menu: photo, name, price, description, diet badges and allergens. */
 @Component({
   selector: 'app-dish-card',
   imports: [NgOptimizedImage, CurrencyPipe, NgIcon, HlmCard, HlmBadge],
   providers: [provideIcons({ lucideUtensils })],
   host: { class: 'block' },
   template: `
-    <article hlmCard size="sm" class="h-full gap-0 pt-0">
+    <article
+      hlmCard
+      size="sm"
+      class="relative h-full gap-0 pt-0 transition-shadow hover:shadow-md has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+    >
       <div class="relative flex h-45 items-center justify-center bg-muted">
         <ng-icon name="lucideUtensils" size="24" class="text-brass" aria-hidden="true" />
         @if (dish().imageUrl && !imageFailed()) {
@@ -35,29 +38,41 @@ import { HlmCard } from '@spartan-ng/helm/card';
           class="flex items-start justify-between gap-3"
           [class.text-muted-foreground]="!dish().isAvailable"
         >
-          <h3 class="text-xl leading-7 font-medium">{{ dish().name }}</h3>
-          <p class="text-base leading-6 font-medium" [class.text-primary]="dish().isAvailable">
+          <h3 class="min-w-0 flex-1 text-xl leading-7 font-medium">
+            <button
+              type="button"
+              class="block w-full cursor-pointer truncate text-left outline-none after:absolute after:inset-0 after:rounded-xl"
+              [attr.aria-label]="dish().name + ', see details'"
+              (click)="opened.emit()"
+            >
+              {{ dish().name }}
+            </button>
+          </h3>
+          <p
+            class="shrink-0 text-base leading-6 font-medium"
+            [class.text-primary]="dish().isAvailable"
+          >
             {{ dish().price | currency: 'USD' : 'symbol' : '1.0-2' }}
           </p>
         </div>
 
-        <p class="text-sm leading-5 text-muted-foreground" [class.line-clamp-2]="compact()">
+        <p class="line-clamp-2 text-sm leading-5 text-muted-foreground">
           {{ dish().description }}
         </p>
 
         @if (hasTags()) {
-          <ul class="flex flex-wrap gap-1 pt-1" aria-label="Diet and allergens">
+          <ul class="flex gap-1 overflow-hidden pt-1" aria-label="Diet and allergens">
             @if (!dish().isAvailable) {
-              <li hlmBadge variant="destructive">Sold out</li>
+              <li hlmBadge variant="destructive" class="shrink-0">Sold out</li>
             }
             @if (dish().isVegetarian) {
-              <li hlmBadge variant="secondary">Vegetarian</li>
+              <li hlmBadge variant="secondary" class="shrink-0">Vegetarian</li>
             }
             @if (dish().isVegan) {
-              <li hlmBadge variant="secondary">Vegan</li>
+              <li hlmBadge variant="secondary" class="shrink-0">Vegan</li>
             }
             @for (allergen of dish().allergens; track allergen.id) {
-              <li hlmBadge variant="outline">{{ allergen.name }}</li>
+              <li hlmBadge variant="outline" class="shrink-0">{{ allergen.name }}</li>
             }
           </ul>
         }
@@ -67,10 +82,8 @@ import { HlmCard } from '@spartan-ng/helm/card';
 })
 export class DishCard {
   readonly dish = input.required<ProductResponse>();
-  /** Clamp the description to two lines (menu previews). */
-  readonly compact = input(false, { transform: booleanAttribute });
-  /** Load the photo eagerly (cards visible on first paint). */
   readonly priority = input(false, { transform: booleanAttribute });
+  readonly opened = output<void>();
 
   protected readonly imageFailed = signal(false);
 

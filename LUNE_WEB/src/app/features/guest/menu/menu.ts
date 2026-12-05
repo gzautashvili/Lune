@@ -14,6 +14,7 @@ import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { HlmSwitch } from '@spartan-ng/helm/switch';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { DishCard } from '@shared/dish-card/dish-card';
+import { DishDetailsOverlay } from '@shared/dish-details/dish-details-overlay';
 
 const ALL = 'all';
 
@@ -36,6 +37,7 @@ interface MenuSection {
     HlmSwitch,
     HlmToggleGroupImports,
     DishCard,
+    DishDetailsOverlay,
   ],
   providers: [provideIcons({ lucideSearch, lucideSettings2 })],
   templateUrl: './menu.html',
@@ -43,8 +45,8 @@ interface MenuSection {
 export default class Menu {
   protected readonly ALL = ALL;
 
-  // Filters. Search, diet and allergens go to the API; the category only picks what is shown,
-  // so the counts next to each category follow the other filters.
+  protected readonly openDish = signal<ProductResponse | null>(null);
+
   protected readonly search = signal('');
   protected readonly vegetarian = signal(false);
   protected readonly vegan = signal(false);
@@ -66,7 +68,6 @@ export default class Menu {
     return { url: '/api/products', params };
   });
 
-  /** The last loaded dishes, kept while new filters load so the grid doesn't flash empty. */
   protected readonly dishes = linkedSignal<ProductResponse[] | undefined, ProductResponse[] | null>(
     {
       source: () => (this.products.hasValue() ? this.products.value() : undefined),
@@ -74,10 +75,6 @@ export default class Menu {
     },
   );
 
-  /**
-   * Dishes whose photos load eagerly: the first six of the first load (above the fold).
-   * Fixed after that, because NgOptimizedImage doesn't allow `priority` to change.
-   */
   protected readonly eagerDishIds = linkedSignal<ProductResponse[] | null, ReadonlySet<string>>({
     source: this.dishes,
     computation: (dishes, previous) =>
@@ -97,7 +94,6 @@ export default class Menu {
     return counts;
   });
 
-  /** "All" shows a section per category that has dishes; a category shows only itself. */
   protected readonly sections = computed<MenuSection[]>(() => {
     const dishes = this.dishes() ?? [];
     const categories = this.categories.value() ?? [];

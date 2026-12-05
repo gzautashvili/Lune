@@ -1,5 +1,4 @@
 <div class="page-container flex flex-col gap-6 py-6 lg:gap-8 lg:py-12">
-  <!-- Title and search -->
   <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
     <div class="flex flex-col gap-1 lg:gap-2">
       <p class="eyebrow">La carte</p>
@@ -30,7 +29,6 @@
         </div>
       </div>
 
-      <!-- Phone and tablet: diet and allergen filters in a bottom sheet -->
       <hlm-sheet side="bottom">
         <button hlmSheetTrigger hlmBtn variant="outline" size="icon" class="relative lg:hidden">
           <ng-icon name="lucideSettings2" aria-hidden="true" />
@@ -66,7 +64,6 @@
     </div>
   </div>
 
-  <!-- Phone and tablet: categories as a scrolling row -->
   @if (categories.value(); as categories) {
     <div class="-mx-4 [scrollbar-width:none] overflow-x-auto px-4 md:-mx-8 md:px-8 lg:hidden">
       <hlm-toggle-group
@@ -87,7 +84,6 @@
   }
 
   <div class="grid gap-6 lg:grid-cols-12">
-    <!-- Desktop: filter sidebar -->
     <aside aria-label="Filters" class="hidden lg:col-span-3 lg:block">
       <div class="lg:sticky lg:top-24">
         <div hlmCard class="gap-5 p-5">
@@ -137,7 +133,6 @@
       </div>
     </aside>
 
-    <!-- Dishes -->
     <div class="flex flex-col gap-10 lg:col-span-9" [attr.aria-busy]="products.isLoading()">
       <p class="sr-only" aria-live="polite">
         @if (dishes() !== null) {
@@ -181,7 +176,13 @@
             </div>
             <ul class="grid gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
               @for (dish of section.dishes; track dish.id) {
-                <li><app-dish-card [dish]="dish" [priority]="eagerDishIds().has(dish.id)" /></li>
+                <li>
+                  <app-dish-card
+                    [dish]="dish"
+                    [priority]="eagerDishIds().has(dish.id)"
+                    (opened)="openDish.set(dish)"
+                  />
+                </li>
               }
             </ul>
           </section>
@@ -191,7 +192,8 @@
   </div>
 </div>
 
-<!-- Diet and allergen filters, used in the desktop sidebar and the phone sheet -->
+<app-dish-details-overlay [(dish)]="openDish" />
+
 <ng-template #dietAndAllergens let-place>
   <fieldset class="flex flex-col gap-5">
     <legend class="mb-5 text-sm leading-5 font-semibold">Diet</legend>

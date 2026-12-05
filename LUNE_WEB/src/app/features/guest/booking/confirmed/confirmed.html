@@ -1,0 +1,78 @@
+<div class="page-container py-6 lg:py-16">
+  <section
+    aria-labelledby="confirmed-title"
+    class="mx-auto flex max-w-150 flex-col items-center gap-6 md:rounded-xl md:border md:bg-card md:p-10 md:shadow-md"
+  >
+    <span
+      class="flex size-14 items-center justify-center rounded-full bg-table-free text-primary"
+      aria-hidden="true"
+    >
+      <ng-icon name="lucideCircleCheck" size="28" />
+    </span>
+
+    <div class="flex flex-col items-center gap-2 text-center">
+      <h1 id="confirmed-title" class="text-3xl leading-9">Your table is booked</h1>
+      @if (booking.value(); as booking) {
+        <p class="text-sm leading-5 text-muted-foreground md:text-base md:leading-6">
+          <span class="md:hidden">{{ booking.startsAt | date: 'EEE, d MMM' : 'UTC' }}</span>
+          <span class="hidden md:inline">{{
+            booking.startsAt | date: 'EEEE, d MMMM' : 'UTC'
+          }}</span>
+          · {{ booking.startsAt | date: 'HH:mm' : 'UTC'
+          }}<span class="hidden md:inline"> – {{ booking.endsAt | date: 'HH:mm' : 'UTC' }}</span> ·
+          {{ booking.guests }} {{ booking.guests === 1 ? 'guest' : 'guests' }} · Table
+          {{ booking.tableNumber }}
+        </p>
+      } @else if (errorMessage(); as message) {
+        <p class="text-sm text-muted-foreground">
+          The booking details couldn’t be loaded. {{ message }}
+        </p>
+      } @else {
+        <p class="h-6 w-72 animate-pulse rounded bg-muted" aria-hidden="true"></p>
+      }
+    </div>
+
+    <div
+      class="flex w-full flex-col items-center gap-2 rounded-lg border border-dashed border-brass bg-accent p-6 text-center"
+    >
+      <h2 class="font-sans eyebrow">Booking code</h2>
+      <p class="font-serif text-[3rem] leading-14 tracking-[4px] md:text-[3.5rem] md:leading-15">
+        {{ code() }}
+      </p>
+      <p class="text-xs leading-4 text-muted-foreground md:text-sm md:leading-5">
+        <span class="md:hidden">Keep it to change, cancel or review.</span>
+        <span class="hidden md:inline">
+          You need it to see, change or cancel the booking and to review your visit.
+        </span>
+      </p>
+    </div>
+
+    <div class="flex w-full flex-col gap-3 md:w-auto md:flex-row">
+      <button hlmBtn size="lg" class="md:h-10" type="button" (click)="copyCode()">
+        <ng-icon [name]="copied() ? 'lucideCheck' : 'lucideCopy'" aria-hidden="true" />
+        {{ copied() ? 'Copied' : 'Copy code' }}
+      </button>
+      <a
+        hlmBtn
+        size="lg"
+        variant="outline"
+        class="md:h-10"
+        routerLink="/my-booking"
+        [queryParams]="{ code: code() }"
+      >
+        View my booking
+        <ng-icon name="lucideArrowRight" class="max-md:hidden" aria-hidden="true" />
+      </a>
+    </div>
+    <p class="sr-only" aria-live="polite">{{ copied() ? 'Booking code copied.' : '' }}</p>
+
+    <div hlmAlert role="note">
+      <ng-icon name="lucideInfo" aria-hidden="true" />
+      <h2 hlmAlertTitle class="font-sans">No confirmation email</h2>
+      <p hlmAlertDescription>
+        <span class="hidden md:inline">Lune does not send emails. </span>Take a screenshot or copy
+        the code.
+      </p>
+    </div>
+  </section>
+</div>

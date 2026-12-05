@@ -2,21 +2,15 @@ import { httpResource } from '@angular/common/http';
 import { Service, computed } from '@angular/core';
 import type { SettingsResponse } from '@core/api/api.types';
 
-/**
- * The restaurant's public info and booking policy (`GET /api/restaurant`), loaded once and shared
- * by the guest header, footer and pages. The rules themselves live in the API; this only shows them.
- */
 @Service()
 export class RestaurantService {
   readonly settings = httpResource<SettingsResponse>(() => '/api/restaurant');
 
-  /** Opening hours in UTC, e.g. "12:00 – 23:00". */
   readonly openingHours = computed(() => {
     const settings = this.settings.value();
     return settings ? `${hhmm(settings.opensAt)} – ${hhmm(settings.closesAt)}` : null;
   });
 
-  /** The address split into street and city lines ("14 Kote Afkhazi Street" / "Tbilisi 0105, Georgia"). */
   readonly addressLines = computed(() => {
     const address = this.settings.value()?.address;
     if (!address) return null;
@@ -26,7 +20,6 @@ export class RestaurantService {
       : { street: address.slice(0, comma), city: address.slice(comma + 2) };
   });
 
-  /** The phone number grouped for reading ("+995 32 200 11 22"). */
   readonly displayPhone = computed(() => {
     const phone = this.settings.value()?.phone;
     if (!phone) return null;
@@ -35,7 +28,12 @@ export class RestaurantService {
   });
 }
 
-/** "12:00:00" → "12:00". */
 function hhmm(time: string): string {
   return time.slice(0, 5);
+}
+
+export function formatDuration(minutes: number): string {
+  if (minutes % 60 !== 0) return `${minutes} minutes`;
+  const hours = minutes / 60;
+  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
 }

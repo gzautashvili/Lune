@@ -5,7 +5,6 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideStar } from '@ng-icons/lucide';
 import { HlmCard } from '@spartan-ng/helm/card';
 
-/** A guest review: rating as stars, the text, the guest's first name and last initial, and the visit date. */
 @Component({
   selector: 'app-review-card',
   imports: [DatePipe, NgIcon, HlmCard],
@@ -47,7 +46,6 @@ export class ReviewCard {
     Array.from({ length: 5 }, (_, i) => i < this.review().rating),
   );
 
-  /** "Ana Tsiklauri" → "Ana T." */
   protected readonly author = computed(() => {
     const [first, ...rest] = this.review().guestName.trim().split(/\s+/);
     const last = rest.at(-1);

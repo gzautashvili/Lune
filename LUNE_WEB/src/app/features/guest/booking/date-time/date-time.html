@@ -1,0 +1,175 @@
+<div class="page-container flex flex-col gap-6 pt-6 lg:gap-8 lg:py-12">
+  <div class="flex flex-col gap-1 lg:gap-8">
+    <app-booking-stepper [step]="1" />
+    <h1 class="text-3xl leading-9 lg:text-[2.5rem] lg:leading-12 lg:tracking-[-0.5px]">
+      When are you coming?
+    </h1>
+  </div>
+
+  <div class="grid items-start gap-6 lg:grid-cols-12">
+    <div class="flex flex-col gap-6 lg:col-span-8">
+      <section hlmCard aria-labelledby="party-label" class="gap-3 p-4 lg:p-6">
+        <h2 id="party-label" class="font-sans text-sm leading-5 font-semibold">Party size</h2>
+        @if (partySizes().length) {
+          <hlm-toggle-group
+            type="single"
+            variant="outline"
+            spacing="2"
+            class="grid w-full grid-cols-5 sm:flex sm:flex-wrap"
+            [nullable]="false"
+            [value]="draft.guests()"
+            (valueChange)="selectGuests($event)"
+            aria-labelledby="party-label"
+          >
+            @for (size of partySizes(); track size) {
+              <button
+                hlmToggleGroupItem
+                [value]="size"
+                [aria-label]="size + (size === 1 ? ' guest' : ' guests')"
+              >
+                {{ size }}
+              </button>
+            }
+          </hlm-toggle-group>
+          <p class="hidden text-xs leading-4 text-muted-foreground sm:block">
+            For more than {{ partySizes().length }} guests, call us at
+            <a
+              class="underline underline-offset-2"
+              [href]="'tel:' + restaurant.settings.value()?.phone"
+              >{{ restaurant.displayPhone() }}</a>.
+          </p>
+        } @else {
+          <div class="h-9 animate-pulse rounded-md bg-muted" aria-hidden="true"></div>
+        }
+      </section>
+
+      <section hlmCard aria-labelledby="date-label" class="gap-3 p-4 lg:p-6">
+        <h2 id="date-label" class="font-sans text-sm leading-5 font-semibold">Date</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <hlm-toggle-group
+            type="single"
+            variant="outline"
+            spacing="2"
+            class="grid grid-cols-4 sm:flex sm:flex-wrap"
+            [nullable]="false"
+            [value]="draft.date()"
+            (valueChange)="selectDate($event)"
+            aria-labelledby="date-label"
+          >
+            @for (day of quickDates(); track day.value; let i = $index) {
+              <button
+                hlmToggleGroupItem
+                [value]="day.value"
+                [aria-label]="day.moment | date: 'EEEE, d MMMM' : 'UTC'"
+                [class.max-sm:hidden]="i > 3"
+              >
+                {{ day.label }}
+              </button>
+            }
+          </hlm-toggle-group>
+
+          @if (showOtherDate()) {
+            <input
+              #otherDate
+              hlmInput
+              type="date"
+              aria-label="Other date"
+              class="h-9 w-auto"
+              [min]="quickDates()[0]?.value"
+              [max]="lastDate()"
+              [value]="draft.date()"
+              (change)="pickOtherDate(otherDate.value)"
+            />
+          } @else {
+            <button hlmBtn variant="ghost" size="sm" type="button" (click)="openOtherDate()">
+              <ng-icon name="lucideCalendar" aria-hidden="true" />
+              Other date
+            </button>
+          }
+        </div>
+      </section>
+
+      <section
+        hlmCard
+        aria-labelledby="time-label"
+        class="gap-3 p-4 lg:p-6"
+        [attr.aria-busy]="availability.isLoading()"
+      >
+        <div class="flex items-start justify-between gap-4 text-sm leading-5">
+          <h2 id="time-label" class="font-sans font-semibold">Free times</h2>
+          <p class="text-muted-foreground">{{ draft.day() | date: 'EEEE, d MMMM' : 'UTC' }}</p>
+        </div>
+
+        @if (availabilityError(); as message) {
+          <p class="text-sm text-destructive" role="alert">{{ message }}</p>
+          <button
+            hlmBtn
+            variant="outline"
+            size="sm"
+            class="self-start"
+            (click)="availability.reload()"
+          >
+            Try again
+          </button>
+        } @else if (availability.isLoading() && !availability.hasValue()) {
+          <div class="grid grid-cols-4 gap-2 sm:grid-cols-6" aria-hidden="true">
+            @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+              <div class="h-9 animate-pulse rounded-md bg-muted"></div>
+            }
+          </div>
+        } @else if (slotGroups().length === 0) {
+          <p class="text-sm text-muted-foreground">
+            No free tables for {{ draft.guests() }} on this day. Try another date or party size.
+          </p>
+        } @else {
+          <div
+            class="flex flex-col gap-3 transition-opacity"
+            [class.opacity-60]="availability.isLoading()"
+          >
+            @for (group of slotGroups(); track group.label) {
+              <h3
+                [id]="'slots-' + group.label"
+                class="font-sans text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase"
+              >
+                {{ group.label }}
+              </h3>
+              <hlm-toggle-group
+                type="single"
+                variant="outline"
+                spacing="2"
+                class="grid w-full grid-cols-4 sm:grid-cols-6"
+                [nullable]="false"
+                [value]="draft.startsAt()"
+                (valueChange)="selectTime($event)"
+                [attr.aria-labelledby]="'slots-' + group.label"
+              >
+                @for (slot of group.slots; track slot.startsAt) {
+                  <button hlmToggleGroupItem [value]="slot.startsAt">
+                    {{ slot.startsAt | date: 'HH:mm' : 'UTC' }}
+                  </button>
+                }
+              </hlm-toggle-group>
+            }
+          </div>
+          <p class="text-xs leading-4 text-muted-foreground">
+            Only times with a free table for your party are shown.
+          </p>
+        }
+      </section>
+    </div>
+
+    <app-booking-summary class="sticky top-24 hidden lg:col-span-4 lg:block">
+      <button hlmBtn size="lg" class="w-full" [disabled]="!draft.startsAt()" (click)="continue()">
+        Choose a table
+        <ng-icon name="lucideArrowRight" aria-hidden="true" />
+      </button>
+    </app-booking-summary>
+  </div>
+
+  <app-booking-bar [text]="barText()">
+    <button hlmBtn size="lg" class="w-full" [disabled]="!draft.startsAt()" (click)="continue()">
+      Choose a table
+      <ng-icon name="lucideArrowRight" aria-hidden="true" />
+    </button>
+  </app-booking-bar>
+</div>

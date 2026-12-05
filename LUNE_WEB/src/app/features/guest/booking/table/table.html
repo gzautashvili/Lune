@@ -1,0 +1,115 @@
+<div class="page-container flex flex-col gap-6 pt-6 lg:gap-8 lg:py-12">
+  <div class="flex flex-col gap-1 lg:gap-8">
+    <app-booking-stepper [step]="2" />
+    <div class="flex flex-col gap-1 lg:gap-2">
+      <h1 class="text-3xl leading-9 lg:text-[2.5rem] lg:leading-12 lg:tracking-[-0.5px]">
+        Choose your table
+      </h1>
+      <p class="text-sm leading-5 text-muted-foreground lg:text-base lg:leading-6">
+        <span class="lg:hidden">{{ draft.day() | date: 'EEE, d MMM' : 'UTC' }}</span>
+        <span class="hidden lg:inline">{{ draft.day() | date: 'EEEE, d MMMM' : 'UTC' }}</span>
+        · {{ draft.startsAt() | date: 'HH:mm' : 'UTC' }} · {{ draft.guests() }}
+        {{ draft.guests() === 1 ? 'guest' : 'guests' }}
+      </p>
+    </div>
+  </div>
+
+  <div class="grid items-start gap-6 lg:grid-cols-12">
+    <section
+      hlmCard
+      aria-labelledby="plan-label"
+      class="gap-4 p-3 lg:col-span-8 lg:p-6"
+      [attr.aria-busy]="tables.isLoading()"
+    >
+      <h2 id="plan-label" class="sr-only">Floor plan</h2>
+
+      <ul
+        class="order-last grid grid-cols-2 gap-x-5 gap-y-3 text-xs leading-4 text-muted-foreground lg:order-first lg:flex"
+        aria-label="Legend"
+      >
+        <li class="flex items-center gap-2">
+          <span
+            class="size-4 rounded-full border border-table-free-border bg-table-free"
+            aria-hidden="true"
+          ></span>
+          Free
+        </li>
+        <li class="flex items-center gap-2">
+          <span class="size-4 rounded-full bg-primary" aria-hidden="true"></span>
+          Your table
+        </li>
+        <li class="flex items-center gap-2">
+          <span class="size-4 rounded-full bg-table-taken" aria-hidden="true"></span>
+          Booked or wrong size
+        </li>
+      </ul>
+
+      @if (errorMessage(); as message) {
+        <div hlmAlert variant="destructive">
+          <ng-icon name="lucideInfo" aria-hidden="true" />
+          <h3 hlmAlertTitle class="font-sans">The tables couldn’t be loaded</h3>
+          <p hlmAlertDescription>{{ message }}</p>
+        </div>
+        <div class="flex gap-3">
+          <button hlmBtn variant="outline" (click)="tables.reload()">Try again</button>
+          <a hlmBtn variant="ghost" routerLink="/book">Pick another time</a>
+        </div>
+      } @else if (tables.value(); as list) {
+        <app-floor-plan
+          class="transition-opacity"
+          [class.opacity-60]="tables.isLoading()"
+          [tables]="list"
+          [street]="street()"
+          [selectedId]="draft.table()?.tableId ?? null"
+          (selectedIdChange)="selectTable($event)"
+          ariaLabel="Tables in the dining room"
+        />
+
+        @if (freeCount() === 0) {
+          <div hlmAlert>
+            <ng-icon name="lucideInfo" aria-hidden="true" />
+            <h3 hlmAlertTitle class="font-sans">No table is free at this time any more</h3>
+            <p hlmAlertDescription>
+              <a routerLink="/book" class="underline underline-offset-2">Pick another time</a>.
+            </p>
+          </div>
+        } @else {
+          <div hlmAlert class="hidden lg:grid">
+            <ng-icon name="lucideInfo" aria-hidden="true" />
+            <h3 hlmAlertTitle class="font-sans">Some tables can’t be chosen</h3>
+            <p hlmAlertDescription>
+              They are booked at this time, or too small or too big for
+              {{ draft.guests() }} {{ draft.guests() === 1 ? 'guest' : 'guests' }}.
+            </p>
+          </div>
+        }
+      } @else {
+        <div class="h-80 animate-pulse rounded-lg bg-muted" aria-hidden="true"></div>
+      }
+
+      <p class="sr-only" aria-live="polite">
+        @if (draft.table(); as table) {
+          Table {{ table.number }} chosen.
+        }
+      </p>
+    </section>
+
+    <app-booking-summary class="sticky top-24 hidden lg:col-span-4 lg:block">
+      <button hlmBtn size="lg" class="w-full" [disabled]="!draft.table()" (click)="continue()">
+        Continue
+        <ng-icon name="lucideArrowRight" aria-hidden="true" />
+      </button>
+      <a hlmBtn variant="ghost" class="w-full" routerLink="/book">
+        <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+        Back
+      </a>
+    </app-booking-summary>
+  </div>
+
+  <app-booking-bar [text]="barText()">
+    <button hlmBtn size="lg" class="w-full" [disabled]="!draft.table()" (click)="continue()">
+      Continue
+      <ng-icon name="lucideArrowRight" aria-hidden="true" />
+    </button>
+  </app-booking-bar>
+</div>

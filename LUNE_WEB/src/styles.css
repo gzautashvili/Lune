@@ -32,6 +32,7 @@
   --accent: #f0e9dc;
   --accent-foreground: #1e2721;
   --destructive: #a3262e;
+  --destructive-foreground: #fdfbf7;
   --border: #e5dccb;
   --input: #ddd2be;
   --ring: #1f4d3a;
@@ -51,6 +52,7 @@
 }
 
 @theme inline {
+  --color-destructive-foreground: var(--destructive-foreground);
   --font-serif: var(--font-serif);
 
   --color-wine: var(--wine);
@@ -67,12 +69,10 @@
   --color-table-taken: var(--table-taken);
 }
 
-/* Guest pages: 1200px of content (Figma's 12-column grid), 16px gutters on phones, 32px from md. */
 @utility page-container {
   @apply mx-auto w-full max-w-[calc(75rem+4rem)] px-4 md:px-8;
 }
 
-/* Small uppercase label above section headings ("La carte", "Guests say"). */
 @utility eyebrow {
   @apply text-xs leading-4 font-semibold tracking-[0.1em] text-wine uppercase;
 }
@@ -91,4 +91,10 @@
   h3 {
     @apply font-serif;
   }
+}
+
+html.cdk-global-scrollblock {
+  position: static;
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
