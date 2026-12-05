@@ -1,20 +1,26 @@
 <div class="flex min-h-dvh">
-  <aside class="flex w-60 shrink-0 flex-col border-r bg-card p-4">
-    <a routerLink="/staff" class="mb-8 flex items-center gap-2 px-2 font-serif text-2xl italic">
-      <ng-icon name="lucideMoon" class="text-brass" aria-hidden="true" />
-      Lune
-      <span class="rounded-full bg-muted px-2 py-0.5 font-sans text-xs not-italic">
-        {{ auth.user()?.role }}
-      </span>
-    </a>
+  <aside
+    class="sticky top-0 flex h-dvh w-64 shrink-0 flex-col gap-1 overflow-y-auto border-r bg-card px-4 py-5"
+  >
+    <div class="flex items-center gap-2 pb-5 pl-3">
+      <a
+        routerLink="/staff"
+        class="flex items-center gap-2 rounded-md font-serif text-[1.375rem] leading-7 italic outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <ng-icon name="lucideMoon" class="text-[22px] text-brass" aria-hidden="true" />
+        Lune
+      </a>
+      <span hlmBadge variant="secondary">{{ auth.user()?.role }}</span>
+    </div>
 
-    <nav class="flex flex-1 flex-col gap-1" aria-label="Staff">
+    <nav class="flex flex-col gap-1" aria-label="Staff">
       @for (link of links(); track link.path) {
         <a
           [routerLink]="link.path"
           routerLinkActive="bg-accent font-medium text-foreground"
-          [routerLinkActiveOptions]="{ exact: link.path === '/staff' }"
-          class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="link.path === '/staff' ? exactPath : subPath"
+          class="flex h-9 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <ng-icon [name]="link.icon" aria-hidden="true" />
           {{ link.label }}
@@ -22,21 +28,30 @@
       }
     </nav>
 
-    <div class="border-t pt-4 text-sm">
-      <p class="font-medium">{{ auth.user()?.name }}</p>
-      <p class="mb-3 text-xs text-muted-foreground">{{ auth.user()?.email }}</p>
-      <button
-        type="button"
-        class="flex items-center gap-2 text-muted-foreground hover:text-foreground"
-        (click)="auth.logout()"
-      >
-        <ng-icon name="lucideLogOut" aria-hidden="true" />
-        Log out
-      </button>
+    <div class="flex-1"></div>
+
+    <div class="flex items-center gap-3 p-3">
+      <hlm-avatar size="lg">
+        <span hlmAvatarFallback class="bg-muted text-sm font-medium text-primary">
+          {{ initials() }}
+        </span>
+      </hlm-avatar>
+      <div class="min-w-0">
+        <p class="truncate text-sm font-medium">{{ auth.user()?.name }}</p>
+        <p class="truncate text-xs leading-4 text-muted-foreground">{{ auth.user()?.email }}</p>
+      </div>
     </div>
+    <button
+      type="button"
+      class="flex h-9 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      (click)="auth.logout()"
+    >
+      <ng-icon name="lucideLogOut" aria-hidden="true" />
+      Log out
+    </button>
   </aside>
 
-  <main class="flex-1 p-8 lg:p-10">
+  <main class="min-w-0 flex-1 px-6 py-8 lg:px-10">
     <router-outlet />
   </main>
 </div>

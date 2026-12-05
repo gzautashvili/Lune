@@ -9,9 +9,15 @@ public static class TableSeeder
     {
         if (await context.Tables.AnyAsync(cancellationToken)) return;
 
-        int[] seats = [2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 8, 10];
+        (int Seats, int X, int Y)[] tables =
+        [
+            (2, 1, 1), (2, 5, 1), (2, 9, 1), (4, 13, 1),
+            (4, 1, 5), (4, 5, 5), (4, 9, 5), (4, 13, 5),
+            (6, 1, 9), (6, 6, 9), (8, 11, 9),
+            (10, 1, 13)
+        ];
 
-        context.Tables.AddRange(seats.Select((s, i) => Table.Create(i + 1, s, i % 4, i / 4)));
+        context.Tables.AddRange(tables.Select((t, i) => Table.Create(i + 1, t.Seats, t.X, t.Y)));
 
         await context.SaveChangesAsync(cancellationToken);
     }

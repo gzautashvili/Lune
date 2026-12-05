@@ -1,60 +1,105 @@
-<div class="grid min-h-dvh lg:grid-cols-2">
-  <section class="hidden flex-col justify-between bg-primary p-16 text-primary-foreground lg:flex">
-    <p class="font-serif text-2xl italic">Lune</p>
-    <p class="max-w-md font-serif text-4xl">“Every table, every evening, on one sheet.”</p>
+<div class="grid min-h-dvh bg-background lg:grid-cols-[6fr_5fr]">
+  <section
+    class="hidden flex-col justify-between gap-4 bg-primary p-16 text-primary-foreground lg:flex"
+  >
+    <p class="flex items-center gap-2 font-serif text-2xl leading-8 font-medium">
+      <ng-icon name="lucideMoon" size="24" class="text-brass" aria-hidden="true" />
+      Lune
+    </p>
+    <div class="flex flex-col gap-3">
+      <p class="font-serif text-[2.5rem] leading-12 tracking-[-0.5px]">
+        “Every table, every evening, on one sheet.”
+      </p>
+      <p class="text-sm text-brass">Staff area · hosts and the manager</p>
+    </div>
   </section>
 
-  <section class="flex items-center justify-center p-6">
+  <main class="flex flex-col items-center justify-center gap-8 p-4 md:p-6">
+    <p class="flex items-center gap-2 font-serif text-2xl leading-8 font-medium lg:hidden">
+      <ng-icon name="lucideMoon" size="24" class="text-brass" aria-hidden="true" />
+      Lune
+    </p>
+
     <form
-      class="w-full max-w-sm space-y-5 rounded-xl border bg-card p-8 shadow-md"
+      class="flex w-full max-w-100 flex-col gap-5 rounded-xl border bg-card p-6 shadow-md md:p-8"
       novalidate
       (submit)="logIn($event)"
     >
-      <div>
-        <h1 class="text-2xl">Staff login</h1>
-        <p class="mt-1 text-sm text-muted-foreground">
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl leading-8 font-medium">Staff login</h1>
+        <p class="text-sm text-muted-foreground">
           Guests don’t need an account — they use their booking code.
         </p>
       </div>
 
-      <div class="space-y-2">
+      <div class="flex flex-col gap-2">
         <label hlmLabel for="email">Email</label>
-        <input
-          hlmInput
-          id="email"
-          type="email"
-          autocomplete="username"
-          class="w-full"
-          [formField]="loginForm.email"
-        />
+        <div class="relative">
+          <ng-icon
+            name="lucideMail"
+            size="16"
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            hlmInput
+            id="email"
+            type="email"
+            autocomplete="username"
+            placeholder="name@lune.ge"
+            class="w-full pl-9"
+            aria-describedby="email-error"
+            [forceInvalid]="loginForm.email().touched() && loginForm.email().invalid()"
+            [formField]="loginForm.email"
+          />
+        </div>
         @if (loginForm.email().touched() && loginForm.email().invalid()) {
-          <p class="text-sm text-destructive">{{ loginForm.email().errors()[0].message }}</p>
+          <p id="email-error" class="text-xs leading-4 text-destructive">
+            {{ loginForm.email().errors()[0].message }}
+          </p>
         }
       </div>
 
-      <div class="space-y-2">
+      <div class="flex flex-col gap-2">
         <label hlmLabel for="password">Password</label>
-        <input
-          hlmInput
-          id="password"
-          type="password"
-          autocomplete="current-password"
-          class="w-full"
-          [formField]="loginForm.password"
-        />
+        <div class="relative">
+          <ng-icon
+            name="lucideLock"
+            size="16"
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            hlmInput
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+            class="w-full pl-9"
+            aria-describedby="password-error"
+            [forceInvalid]="
+              (loginForm.password().touched() && loginForm.password().invalid()) || !!error()
+            "
+            [formField]="loginForm.password"
+          />
+        </div>
         @if (loginForm.password().touched() && loginForm.password().invalid()) {
-          <p class="text-sm text-destructive">{{ loginForm.password().errors()[0].message }}</p>
+          <p id="password-error" class="text-xs leading-4 text-destructive">
+            {{ loginForm.password().errors()[0].message }}
+          </p>
+        } @else if (error()) {
+          <p id="password-error" class="text-xs leading-4 text-destructive" role="alert">
+            {{ error() }}
+          </p>
         }
       </div>
 
-      @if (error()) {
-        <p class="text-sm text-destructive" role="alert">{{ error() }}</p>
-      }
-
-      <button hlmBtn type="submit" class="w-full" [disabled]="loginForm().submitting()">
+      <button hlmBtn size="lg" type="submit" class="w-full" [disabled]="loginForm().submitting()">
         <ng-icon name="lucideLogIn" aria-hidden="true" />
-        Log in
+        {{ loginForm().submitting() ? 'Logging in…' : 'Log in' }}
       </button>
+
+      <p class="text-xs leading-4 text-muted-foreground">Forgot your password? Ask the manager.</p>
     </form>
-  </section>
+  </main>
 </div>

@@ -27,3 +27,7 @@ export type BookingCreatedResponse = Schemas['BookingCreatedResponse'];
 export type BookingResponse = Schemas['BookingResponse'];
 export type Occasion = Schemas['Occasion'];
 export type BookingStatus = Schemas['BookingStatus'];
+export type BookingSource = Schemas['BookingSource'];
+export type CreateWalkInRequest = Schemas['CreateWalkInRequest'];
+
+export type TableResponse = Schemas['TableResponse'];

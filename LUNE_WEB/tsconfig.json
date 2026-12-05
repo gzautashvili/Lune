@@ -34,7 +34,9 @@
       "@layout/*": ["./src/app/layout/*"],
       "@features/*": ["./src/app/features/*"],
       "@spartan-ng/helm/dialog": ["./libs/ui/dialog/src/index.ts"],
-      "@spartan-ng/helm/alert-dialog": ["./libs/ui/alert-dialog/src/index.ts"]
+      "@spartan-ng/helm/alert-dialog": ["./libs/ui/alert-dialog/src/index.ts"],
+      "@spartan-ng/helm/dropdown-menu": ["./libs/ui/dropdown-menu/src/index.ts"],
+      "@spartan-ng/helm/tooltip": ["./libs/ui/tooltip/src/index.ts"]
     },
     "strict": true
   },

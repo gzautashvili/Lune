@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { IsActiveMatchOptions, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArmchair,
@@ -12,6 +12,8 @@ import {
   lucideUsers,
   lucideUtensils,
 } from '@ng-icons/lucide';
+import { HlmAvatarImports } from '@spartan-ng/helm/avatar';
+import { HlmBadge } from '@spartan-ng/helm/badge';
 import { AuthService } from '@core/auth/auth.service';
 
 interface NavLink {
@@ -23,7 +25,7 @@ interface NavLink {
 
 @Component({
   selector: 'app-staff-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon, HlmAvatarImports, HlmBadge],
   providers: [
     provideIcons({
       lucideArmchair,
@@ -55,6 +57,23 @@ export class StaffLayout {
     },
     { path: '/staff/manager/staff', label: 'Staff', icon: 'lucideUsers', managerOnly: true },
   ];
+
+  protected readonly exactPath: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+  };
+  protected readonly subPath: IsActiveMatchOptions = { ...this.exactPath, paths: 'subset' };
+
+  protected readonly initials = computed(() =>
+    (this.auth.user()?.name ?? '')
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join(''),
+  );
 
   protected readonly links = computed(() =>
     this.allLinks.filter((link) => !link.managerOnly || this.auth.isManager()),

@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideLogIn } from '@ng-icons/lucide';
+import { lucideLock, lucideLogIn, lucideMail, lucideMoon } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
@@ -12,7 +12,7 @@ import { problemMessage, toProblemDetails } from '@core/http/problem-details';
 @Component({
   selector: 'app-login',
   imports: [FormField, NgIcon, HlmButton, HlmInput, HlmLabel],
-  providers: [provideIcons({ lucideLogIn })],
+  providers: [provideIcons({ lucideLock, lucideLogIn, lucideMail, lucideMoon })],
   templateUrl: './login.html',
 })
 export default class Login {
