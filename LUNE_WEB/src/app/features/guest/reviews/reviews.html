@@ -1,0 +1,185 @@
+<div class="page-container flex flex-col gap-6 py-6 lg:gap-8 lg:py-12">
+  <div class="flex flex-col gap-1 lg:gap-2">
+    <p class="eyebrow">Guests say</p>
+    <h1 class="text-3xl leading-9 lg:text-[2.5rem] lg:leading-12 lg:tracking-[-0.5px]">Reviews</h1>
+  </div>
+
+  <div class="grid items-start gap-6 lg:grid-cols-12">
+    <div class="flex min-w-0 flex-col gap-6 lg:col-span-4">
+      <section hlmCard aria-labelledby="summary-title" class="gap-3 p-4 lg:p-6">
+        <h2 id="summary-title" class="sr-only">Rating summary</h2>
+        @if (summary.value(); as summary) {
+          @if (summary.count > 0) {
+            <div class="flex items-center gap-3">
+              <p
+                class="font-serif text-5xl leading-12 lg:text-[3.5rem] lg:leading-15 lg:tracking-[-1px]"
+              >
+                {{ summary.averageRating | number: '1.1-1' }}
+                <span class="sr-only">out of 5</span>
+              </p>
+              <div class="flex flex-col gap-1">
+                <div class="flex gap-1" aria-hidden="true">
+                  @for (filled of averageStars(); track $index) {
+                    <ng-icon
+                      name="lucideStar"
+                      size="16"
+                      [class]="filled ? 'text-brass [&_svg]:fill-current' : 'text-input'"
+                    />
+                  }
+                </div>
+                <p class="text-sm leading-5 text-muted-foreground">
+                  {{ summary.count }} {{ summary.count === 1 ? 'review' : 'reviews' }}
+                </p>
+              </div>
+            </div>
+            <ul class="hidden flex-col gap-3 lg:flex" aria-label="Reviews by rating">
+              @for (row of ratingRows(); track row.stars) {
+                <li class="flex items-center gap-3 text-sm leading-5">
+                  <span class="w-2 font-medium" aria-hidden="true">{{ row.stars }}</span>
+                  <span class="h-2 w-25 overflow-hidden rounded-sm bg-muted" aria-hidden="true">
+                    <span class="block h-full bg-brass" [style.width.%]="row.share"></span>
+                  </span>
+                  <span class="text-muted-foreground">
+                    <span class="sr-only"
+                      >{{ row.stars }} {{ row.stars === 1 ? 'star' : 'stars' }}:</span
+                    >
+                    {{ row.count }}
+                  </span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="font-serif text-2xl leading-8">No reviews yet</p>
+            <p class="text-sm leading-5 text-muted-foreground">
+              Be the first to review your visit.
+            </p>
+          }
+        } @else if (summary.error()) {
+          <p class="text-sm leading-5 text-muted-foreground">The rating couldn’t be loaded.</p>
+        } @else {
+          <div class="h-15 animate-pulse rounded-md bg-muted" aria-hidden="true"></div>
+        }
+      </section>
+
+      <section hlmCard aria-labelledby="write-title" class="hidden gap-4 p-6 shadow-sm lg:flex">
+        <div class="flex flex-col gap-4">
+          <h2 id="write-title" class="text-xl leading-7 font-medium">Review your visit</h2>
+          <p class="text-sm leading-5 text-muted-foreground">
+            {{ reviewRules() }}
+          </p>
+        </div>
+        @if (isWide()) {
+          <app-review-form idPrefix="review" [code]="code() ?? ''" (published)="onPublished()" />
+        }
+      </section>
+
+      <button hlmBtn size="lg" type="button" class="w-full lg:hidden" (click)="formOpen.set(true)">
+        <ng-icon name="lucideMessageSquare" aria-hidden="true" />
+        Review your visit
+      </button>
+    </div>
+
+    <section aria-labelledby="list-title" class="flex min-w-0 flex-col gap-4 lg:col-span-8">
+      <h2 id="list-title" class="sr-only">All reviews</h2>
+
+      <div class="-mx-4 overflow-x-auto px-4 md:-mx-8 md:px-8 lg:mx-0 lg:px-0">
+        <hlm-toggle-group
+          type="single"
+          variant="outline"
+          spacing="2"
+          class="flex w-max"
+          aria-label="Filter by rating"
+          [nullable]="false"
+          [value]="rating()"
+          (valueChange)="selectRating($event)"
+        >
+          @for (filter of filters; track filter.value) {
+            <button hlmToggleGroupItem [value]="filter.value">{{ filter.label }}</button>
+          }
+        </hlm-toggle-group>
+      </div>
+
+      @if (listError(); as message) {
+        <div hlmAlert variant="destructive">
+          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+          <h3 hlmAlertTitle class="font-sans">The reviews couldn’t be loaded</h3>
+          <p hlmAlertDescription>{{ message }}</p>
+        </div>
+        <button hlmBtn variant="outline" class="self-start" (click)="reviews.reload()">
+          Try again
+        </button>
+      } @else if (reviews.value(); as result) {
+        @if (result.items.length) {
+          <ul
+            class="grid gap-4 transition-opacity md:grid-cols-2 lg:gap-6"
+            [class.opacity-60]="reviews.isLoading()"
+            [attr.aria-busy]="reviews.isLoading()"
+          >
+            @for (review of result.items; track review.id) {
+              <li><app-review-card [review]="review" /></li>
+            }
+          </ul>
+
+          @if (pageCount() > 1) {
+            <nav class="flex items-center gap-2" aria-label="Review pages">
+              <button
+                hlmBtn
+                variant="outline"
+                size="sm"
+                type="button"
+                [disabled]="page() === 1"
+                (click)="goTo(page() - 1)"
+              >
+                <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+                Previous
+              </button>
+              <p class="text-sm leading-5 text-muted-foreground" aria-live="polite">
+                Page {{ page() }} of {{ pageCount() }}
+              </p>
+              <button
+                hlmBtn
+                variant="outline"
+                size="sm"
+                type="button"
+                [disabled]="page() === pageCount()"
+                (click)="goTo(page() + 1)"
+              >
+                Next
+                <ng-icon name="lucideArrowRight" aria-hidden="true" />
+              </button>
+            </nav>
+          }
+        } @else {
+          <p hlmCard class="p-6 text-sm leading-5 text-muted-foreground">
+            @if (rating()) {
+              No {{ rating() }}-star reviews yet.
+            } @else {
+              No reviews yet. Guests can review a visit with their booking code.
+            }
+          </p>
+        }
+      } @else {
+        <div class="grid gap-4 md:grid-cols-2 lg:gap-6" aria-hidden="true">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="h-36 animate-pulse rounded-xl bg-muted"></div>
+          }
+        </div>
+      }
+    </section>
+  </div>
+</div>
+
+<hlm-sheet side="bottom" [state]="sheetState()" (closed)="formOpen.set(false)">
+  <hlm-sheet-content
+    *hlmSheetPortal="let ctx"
+    class="max-h-[90dvh] gap-4 overflow-y-auto rounded-t-xl bg-card p-4 pt-6"
+  >
+    <hlm-sheet-header class="gap-2 p-0 pr-8">
+      <h2 hlmSheetTitle class="font-serif text-xl leading-7 font-medium">Review your visit</h2>
+      <p hlmSheetDescription class="text-sm leading-5 text-muted-foreground">
+        {{ reviewRules() }}
+      </p>
+    </hlm-sheet-header>
+    <app-review-form idPrefix="review-sheet" [code]="code() ?? ''" (published)="onPublished()" />
+  </hlm-sheet-content>
+</hlm-sheet>

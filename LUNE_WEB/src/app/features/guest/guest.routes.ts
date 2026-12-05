@@ -17,6 +17,11 @@ export default [
     loadComponent: () => import('./my-booking/my-booking'),
   },
   {
+    path: 'reviews',
+    title: 'Reviews · Lune',
+    loadComponent: () => import('./reviews/reviews'),
+  },
+  {
     path: 'book',
     loadChildren: () => import('./booking/booking.routes'),
   },

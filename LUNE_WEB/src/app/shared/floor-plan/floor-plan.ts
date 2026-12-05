@@ -91,7 +91,8 @@ export class FloorPlan {
     if (selected) return 'border-2 border-primary bg-primary text-primary-foreground shadow-md';
     if (canPickTable(table))
       return 'border-table-free-border bg-table-free text-primary hover:border-primary';
-    return 'border-table-taken bg-table-taken text-muted-foreground';
+    if (table.status === 'Booked') return 'border-table-taken bg-table-taken text-muted-foreground';
+    return 'border-dashed border-border bg-card text-muted-foreground';
   }
 
   protected tableLabel(table: TableAvailability, selected: boolean): string {

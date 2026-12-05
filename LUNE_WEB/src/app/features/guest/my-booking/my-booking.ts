@@ -10,7 +10,9 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCalendar,
   lucideCircleAlert,
+  lucideCircleCheck,
   lucideInfo,
+  lucidePencil,
   lucideStar,
   lucideTicket,
   lucideX,
@@ -23,10 +25,9 @@ import { HlmCard } from '@spartan-ng/helm/card';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmSeparator } from '@spartan-ng/helm/separator';
+import { BOOKING_CODE_PATTERN } from '@shared/booking-code';
 import { StatusBadge } from '@shared/status-badge/status-badge';
 import { firstValueFrom } from 'rxjs';
-
-const CODE_PATTERN = /^LN-[A-Z0-9]{4}$/i;
 
 @Component({
   selector: 'app-my-booking',
@@ -49,7 +50,9 @@ const CODE_PATTERN = /^LN-[A-Z0-9]{4}$/i;
     provideIcons({
       lucideCalendar,
       lucideCircleAlert,
+      lucideCircleCheck,
       lucideInfo,
+      lucidePencil,
       lucideStar,
       lucideTicket,
       lucideX,
@@ -66,13 +69,13 @@ export default class MyBooking {
 
   private readonly normalizedCode = computed(() => {
     const code = this.code()?.trim().toUpperCase() ?? '';
-    return CODE_PATTERN.test(code) ? code : null;
+    return BOOKING_CODE_PATTERN.test(code) ? code : null;
   });
 
   private readonly findModel = linkedSignal(() => ({ code: this.code() ?? '' }));
   protected readonly findForm = form(this.findModel, (path) => {
     required(path.code, { message: 'Enter your booking code.' });
-    pattern(path.code, CODE_PATTERN, { message: 'Booking codes look like LN-G5FW.' });
+    pattern(path.code, BOOKING_CODE_PATTERN, { message: 'Booking codes look like LN-G5FW.' });
   });
 
   protected readonly booking = httpResource<BookingResponse>(() => {
@@ -111,6 +114,9 @@ export default class MyBooking {
     );
   });
 
+  protected readonly changed = signal(
+    this.router.currentNavigation()?.extras.state?.['changed'] === true,
+  );
   protected readonly cancelling = signal(false);
   protected readonly cancelError = signal<string | null>(null);
 
@@ -118,6 +124,7 @@ export default class MyBooking {
     event.preventDefault();
     await submit(this.findForm, async (f) => {
       const code = f().value().code.trim().toUpperCase();
+      this.changed.set(false);
       await this.router.navigate([], { queryParams: { code } });
       return undefined;
     });
@@ -128,6 +135,7 @@ export default class MyBooking {
     if (!booking || this.cancelling()) return;
     this.cancelling.set(true);
     this.cancelError.set(null);
+    this.changed.set(false);
     try {
       await firstValueFrom(
         this.http.post(`/api/bookings/code/${encodeURIComponent(booking.code)}/cancel`, null),

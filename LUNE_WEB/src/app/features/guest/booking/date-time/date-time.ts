@@ -1,18 +1,18 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import type { AvailabilitySlot } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowRight, lucideCalendar } from '@ng-icons/lucide';
+import { lucideArrowLeft, lucideArrowRight, lucideCalendar } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCard } from '@spartan-ng/helm/card';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { BookingDraft, addDays, dayStart, toUtcIso, utcDate } from '../booking-draft';
-import { BookingStepper } from '../booking-stepper';
+import { BookingStepper, ChangeEyebrow } from '../booking-stepper';
 import { BookingBar, BookingSummary } from '../booking-summary';
 
 const QUICK_DAYS = 7;
@@ -27,16 +27,18 @@ interface SlotGroup {
   selector: 'app-date-time',
   imports: [
     DatePipe,
+    RouterLink,
     NgIcon,
     HlmButton,
     HlmCard,
     HlmInput,
     HlmToggleGroupImports,
     BookingStepper,
+    ChangeEyebrow,
     BookingSummary,
     BookingBar,
   ],
-  providers: [provideIcons({ lucideArrowRight, lucideCalendar })],
+  providers: [provideIcons({ lucideArrowLeft, lucideArrowRight, lucideCalendar })],
   templateUrl: './date-time.html',
 })
 export default class DateTime {
@@ -77,10 +79,17 @@ export default class DateTime {
   );
   private readonly otherDateInput = viewChild<ElementRef<HTMLInputElement>>('otherDate');
 
-  protected readonly availability = httpResource<AvailabilitySlot[]>(() => ({
-    url: '/api/bookings/availability',
-    params: { date: this.draft.date(), guests: this.draft.guests() },
-  }));
+  protected readonly availability = httpResource<AvailabilitySlot[]>(() => {
+    const exceptBookingId = this.draft.exceptBookingId();
+    return {
+      url: '/api/bookings/availability',
+      params: {
+        date: this.draft.date(),
+        guests: this.draft.guests(),
+        ...(exceptBookingId && { exceptBookingId }),
+      },
+    };
+  });
 
   protected readonly slotGroups = computed<SlotGroup[]>(() => {
     const slots = (this.availability.value() ?? [])
@@ -133,6 +142,6 @@ export default class DateTime {
   }
 
   protected continue(): void {
-    if (this.draft.startsAt()) void this.router.navigate(['/book/table']);
+    if (this.draft.startsAt()) void this.router.navigate([this.draft.basePath(), 'table']);
   }
 }

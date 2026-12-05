@@ -65,6 +65,24 @@
   } @else if (booking.value(); as b) {
     @let showActions = canChange();
 
+    @if (changed() && b.status === 'Confirmed') {
+      <div hlmAlert class="border-status-completed text-status-completed" role="status">
+        <ng-icon name="lucideCircleCheck" aria-hidden="true" />
+        <h2 hlmAlertTitle class="font-sans">Booking changed</h2>
+        <p hlmAlertDescription class="text-pretty text-status-completed">
+          <span class="lg:hidden">
+            See you on {{ b.startsAt | date: 'EEE, d MMM' : 'UTC' }} at
+            {{ b.startsAt | date: 'HH:mm' : 'UTC' }}, Table {{ b.tableNumber }}.
+          </span>
+          <span class="hidden lg:inline">
+            See you on {{ b.startsAt | date: 'EEEE, d MMMM' : 'UTC' }} at
+            {{ b.startsAt | date: 'HH:mm' : 'UTC' }}, Table {{ b.tableNumber }}. Your code is still
+            {{ b.code }}.
+          </span>
+        </p>
+      </div>
+    }
+
     @if (cancelError(); as message) {
       <div hlmAlert variant="destructive" class="lg:max-w-[calc(66.666%-0.5rem)]" role="alert">
         <ng-icon name="lucideCircleAlert" aria-hidden="true" />
@@ -148,6 +166,7 @@
         @if (showActions) {
           <hlm-separator class="max-lg:hidden" />
           <div class="hidden gap-3 lg:flex">
+            <ng-container *ngTemplateOutlet="changeLink" />
             <ng-container *ngTemplateOutlet="cancelDialog" />
           </div>
         }
@@ -161,17 +180,20 @@
                 <ng-icon name="lucideInfo" aria-hidden="true" />
                 @if (showActions) {
                   <h2 hlmAlertTitle class="font-sans">Change deadline</h2>
-                  <p hlmAlertDescription class="text-status-confirmed">
-                    You can cancel online until
-                    {{ deadline | date: 'EEE, d MMM' : 'UTC' }} at
-                    {{ deadline | date: 'HH:mm' : 'UTC' }}.
-                    @if (restaurant.displayPhone(); as phone) {
-                      After that, call {{ phone }}.
-                    }
+                  <p hlmAlertDescription class="text-pretty text-status-confirmed">
+                    <span>
+                      <span class="hidden lg:inline">You can change</span>
+                      <span class="lg:hidden">Change</span> or cancel online until
+                      {{ deadline | date: 'EEE, d MMM' : 'UTC' }} at
+                      {{ deadline | date: 'HH:mm' : 'UTC' }}.
+                      @if (restaurant.displayPhone(); as phone) {
+                        <span class="hidden lg:inline">After that, call {{ phone }}.</span>
+                      }
+                    </span>
                   </p>
                 } @else {
                   <h2 hlmAlertTitle class="font-sans">Too late to change online</h2>
-                  <p hlmAlertDescription class="text-status-confirmed">
+                  <p hlmAlertDescription class="text-pretty text-status-confirmed">
                     Online changes closed on
                     {{ deadline | date: 'EEE, d MMM' : 'UTC' }} at
                     {{ deadline | date: 'HH:mm' : 'UTC' }}.
@@ -184,6 +206,7 @@
             }
             @if (showActions) {
               <div class="flex flex-col gap-3 lg:hidden">
+                <ng-container *ngTemplateOutlet="changeLink; context: { $implicit: true }" />
                 <ng-container *ngTemplateOutlet="cancelDialog; context: { $implicit: true }" />
               </div>
             }
@@ -232,6 +255,19 @@
       </div>
     </div>
 
+    <ng-template #changeLink let-wide>
+      <a
+        hlmBtn
+        variant="outline"
+        [size]="wide ? 'lg' : 'default'"
+        [class.w-full]="wide"
+        [routerLink]="['/book/change', b.code]"
+      >
+        <ng-icon name="lucidePencil" aria-hidden="true" />
+        Change booking
+      </a>
+    </ng-template>
+
     <ng-template #cancelDialog let-wide>
       <hlm-alert-dialog>
         <button
@@ -245,16 +281,36 @@
           <ng-icon name="lucideX" aria-hidden="true" />
           Cancel booking
         </button>
-        <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
-          <hlm-alert-dialog-header>
-            <h2 hlmAlertDialogTitle class="font-sans">Cancel this booking?</h2>
-            <p hlmAlertDialogDescription>
-              Table {{ b.tableNumber }} on {{ b.startsAt | date: 'EEE, d MMM' : 'UTC' }} at
-              {{ b.startsAt | date: 'HH:mm' : 'UTC' }} will be given to other guests. This can’t be
-              undone.
+        <hlm-alert-dialog-content
+          *hlmAlertDialogPortal="let ctx"
+          class="gap-5 bg-card shadow-lg ring-border data-[size=default]:max-w-[calc(100vw-2rem)] data-[size=default]:sm:max-w-[27.5rem]"
+        >
+          <hlm-alert-dialog-header class="has-data-[slot=alert-dialog-media]:gap-x-4">
+            <div
+              hlmAlertDialogMedia
+              class="mb-2.5 size-10 rounded-full bg-destructive/10 text-destructive sm:mb-0"
+            >
+              <ng-icon name="lucideX" size="20" class="text-[20px]" aria-hidden="true" />
+            </div>
+            <h2 hlmAlertDialogTitle class="font-serif text-xl leading-7 font-medium">
+              Cancel your booking?
+            </h2>
+            <p hlmAlertDialogDescription class="text-pretty">
+              <span class="sm:hidden">
+                {{ b.startsAt | date: 'EEE, d MMM' : 'UTC' }} at
+                {{ b.startsAt | date: 'HH:mm' : 'UTC' }} · Table {{ b.tableNumber }} ·
+                {{ guestsLabel(b.guests) }}. The table will go to other guests. This can’t be
+                undone.
+              </span>
+              <span class="hidden sm:inline">
+                {{ b.startsAt | date: 'EEEE, d MMMM' : 'UTC' }} at
+                {{ b.startsAt | date: 'HH:mm' : 'UTC' }} · Table {{ b.tableNumber }} ·
+                {{ guestsLabel(b.guests) }}. The table will go to other guests, and this can’t be
+                undone. You can always book again.
+              </span>
             </p>
           </hlm-alert-dialog-header>
-          <hlm-alert-dialog-footer>
+          <hlm-alert-dialog-footer class="sm:gap-3">
             <button hlmAlertDialogCancel variant="outline" type="button">Keep booking</button>
             <button
               hlmAlertDialogAction

@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
-import type { Occasion, TableAvailability } from '@core/api/api.types';
+import type { BookingResponse, Occasion, TableAvailability } from '@core/api/api.types';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
 
 export interface GuestDetails {
@@ -34,6 +34,22 @@ export class BookingDraft {
     computation: () => null,
   });
   readonly details = signal<GuestDetails>({ ...EMPTY_DETAILS });
+  readonly original = signal<BookingResponse | null>(null);
+  readonly basePath = computed(() => {
+    const original = this.original();
+    return original ? `/book/change/${original.code}` : '/book';
+  });
+  readonly exceptBookingId = computed(() => this.original()?.id);
+  readonly changed = computed(() => {
+    const original = this.original();
+    const startsAt = this.startsAt();
+    if (!original || !startsAt) return true;
+    return (
+      toUtcIso(startsAt) !== toUtcIso(original.startsAt) ||
+      this.guests() !== original.guests ||
+      this.table()?.tableId !== original.tableId
+    );
+  });
 
   readonly endsAt = computed(() => {
     const startsAt = this.startsAt();
@@ -42,7 +58,17 @@ export class BookingDraft {
     return new Date(new Date(startsAt).getTime() + minutes * 60_000).toISOString();
   });
 
+  startChange(booking: BookingResponse, table: TableAvailability | null): void {
+    this.original.set(booking);
+    this.guests.set(booking.guests);
+    this.date.set(utcDate(new Date(booking.startsAt)));
+    this.startsAt.set(toUtcIso(booking.startsAt));
+    this.table.set(table);
+    this.details.set({ ...EMPTY_DETAILS });
+  }
+
   reset(): void {
+    this.original.set(null);
     this.guests.set(2);
     this.date.set(utcDate(new Date()));
     this.startsAt.set(null);

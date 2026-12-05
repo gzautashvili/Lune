@@ -1,7 +1,22 @@
 <div class="page-container flex flex-col gap-6 pt-6 lg:gap-8 lg:py-12">
   <div class="flex flex-col gap-1 lg:gap-8">
-    <app-booking-stepper [step]="2" />
+    @if (draft.original(); as original) {
+      <a
+        hlmBtn
+        variant="link"
+        class="hidden self-start lg:inline-flex"
+        [routerLink]="draft.basePath()"
+      >
+        <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+        Date &amp; time
+      </a>
+    } @else {
+      <app-booking-stepper [step]="2" />
+    }
     <div class="flex flex-col gap-1 lg:gap-2">
+      @if (draft.original(); as original) {
+        <app-change-eyebrow [code]="original.code" [step]="2" />
+      }
       <h1 class="text-3xl leading-9 lg:text-[2.5rem] lg:leading-12 lg:tracking-[-0.5px]">
         Choose your table
       </h1>
@@ -40,7 +55,14 @@
         </li>
         <li class="flex items-center gap-2">
           <span class="size-4 rounded-full bg-table-taken" aria-hidden="true"></span>
-          Booked or wrong size
+          Booked
+        </li>
+        <li class="flex items-center gap-2">
+          <span
+            class="size-4 rounded-full border border-dashed border-border bg-card"
+            aria-hidden="true"
+          ></span>
+          Not for {{ draft.guests() }} {{ draft.guests() === 1 ? 'guest' : 'guests' }}
         </li>
       </ul>
 
@@ -52,7 +74,7 @@
         </div>
         <div class="flex gap-3">
           <button hlmBtn variant="outline" (click)="tables.reload()">Try again</button>
-          <a hlmBtn variant="ghost" routerLink="/book">Pick another time</a>
+          <a hlmBtn variant="ghost" [routerLink]="draft.basePath()">Pick another time</a>
         </div>
       } @else if (tables.value(); as list) {
         <app-floor-plan
@@ -70,9 +92,22 @@
             <ng-icon name="lucideInfo" aria-hidden="true" />
             <h3 hlmAlertTitle class="font-sans">No table is free at this time any more</h3>
             <p hlmAlertDescription>
-              <a routerLink="/book" class="underline underline-offset-2">Pick another time</a>.
+              <a [routerLink]="draft.basePath()" class="underline underline-offset-2"
+                >Pick another time</a
+              >.
             </p>
           </div>
+        } @else if (draft.original()) {
+          @if (biggerTables(); as bigger) {
+            <div hlmAlert class="hidden lg:grid">
+              <ng-icon name="lucideInfo" aria-hidden="true" />
+              <h3 hlmAlertTitle class="font-sans">{{ bigger }}</h3>
+              <p hlmAlertDescription>
+                They are too big for {{ draft.guests() }}
+                {{ draft.guests() === 1 ? 'guest' : 'guests' }}, so they can’t be chosen.
+              </p>
+            </div>
+          }
         } @else {
           <div hlmAlert class="hidden lg:grid">
             <ng-icon name="lucideInfo" aria-hidden="true" />
@@ -87,6 +122,14 @@
         <div class="h-80 animate-pulse rounded-lg bg-muted" aria-hidden="true"></div>
       }
 
+      @if (saveProblem(); as problem) {
+        <div hlmAlert variant="destructive" role="alert">
+          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+          <h3 hlmAlertTitle class="font-sans">The booking couldn’t be changed</h3>
+          <p hlmAlertDescription>{{ problemMessage(problem) }}</p>
+        </div>
+      }
+
       <p class="sr-only" aria-live="polite">
         @if (draft.table(); as table) {
           Table {{ table.number }} chosen.
@@ -95,21 +138,37 @@
     </section>
 
     <app-booking-summary class="sticky top-24 hidden lg:col-span-4 lg:block">
-      <button hlmBtn size="lg" class="w-full" [disabled]="!draft.table()" (click)="continue()">
-        Continue
-        <ng-icon name="lucideArrowRight" aria-hidden="true" />
-      </button>
-      <a hlmBtn variant="ghost" class="w-full" routerLink="/book">
-        <ng-icon name="lucideArrowLeft" aria-hidden="true" />
-        Back
-      </a>
+      <ng-container *ngTemplateOutlet="primaryAction" />
+      @if (!draft.original()) {
+        <a hlmBtn variant="ghost" class="w-full" routerLink="/book">
+          <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+          Back
+        </a>
+      }
     </app-booking-summary>
   </div>
 
   <app-booking-bar [text]="barText()">
-    <button hlmBtn size="lg" class="w-full" [disabled]="!draft.table()" (click)="continue()">
-      Continue
-      <ng-icon name="lucideArrowRight" aria-hidden="true" />
-    </button>
+    <ng-container *ngTemplateOutlet="primaryAction" />
   </app-booking-bar>
+
+  <ng-template #primaryAction>
+    @if (draft.original()) {
+      <button
+        hlmBtn
+        size="lg"
+        class="w-full"
+        [disabled]="!draft.table() || !draft.changed() || saving()"
+        (click)="save()"
+      >
+        <ng-icon name="lucideCircleCheck" aria-hidden="true" />
+        {{ saving() ? 'Saving…' : 'Save changes' }}
+      </button>
+    } @else {
+      <button hlmBtn size="lg" class="w-full" [disabled]="!draft.table()" (click)="continue()">
+        Continue
+        <ng-icon name="lucideArrowRight" aria-hidden="true" />
+      </button>
+    }
+  </ng-template>
 </div>

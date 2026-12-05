@@ -1,0 +1,133 @@
+@if (done()) {
+  <div hlmAlert class="border-status-completed text-status-completed" role="status">
+    <ng-icon name="lucideCircleCheck" aria-hidden="true" />
+    <h3 hlmAlertTitle class="font-sans">Review published</h3>
+    <p hlmAlertDescription class="text-pretty text-status-completed">
+      Thank you! Your review is now on this page.
+    </p>
+  </div>
+} @else {
+  <form class="flex flex-col gap-4" novalidate (submit)="publish($event)">
+    @if (problem(); as problem) {
+      <div hlmAlert variant="destructive" role="alert">
+        <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+        <h3 hlmAlertTitle class="font-sans">
+          @if (problem.status === 404) {
+            The booking couldn’t be found
+          } @else {
+            The review couldn’t be published
+          }
+        </h3>
+        <div hlmAlertDescription>
+          @if (problem.status === 404) {
+            <p>No booking has this code. Check the code and try again.</p>
+          } @else if (problemErrors().length) {
+            <ul class="list-disc pl-4">
+              @for (error of problemErrors(); track error) {
+                <li>{{ error }}</li>
+              }
+            </ul>
+          } @else {
+            <p>{{ problemMessage(problem) }}</p>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="flex flex-col gap-2">
+      <label hlmLabel [for]="id('code')">Booking code</label>
+      <div class="relative">
+        <ng-icon
+          name="lucideTicket"
+          size="16"
+          class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <input
+          hlmInput
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          placeholder="LN-XXXX"
+          class="w-full pl-9 uppercase placeholder:normal-case"
+          [id]="id('code')"
+          [attr.aria-describedby]="id('code-error')"
+          [forceInvalid]="reviewForm.bookingCode().touched() && reviewForm.bookingCode().invalid()"
+          [formField]="reviewForm.bookingCode"
+        />
+      </div>
+      @if (reviewForm.bookingCode().touched() && reviewForm.bookingCode().invalid()) {
+        <p class="text-xs leading-4 text-destructive" [id]="id('code-error')">
+          {{ reviewForm.bookingCode().errors()[0].message }}
+        </p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <span hlmLabel [id]="id('rating-label')">Rating</span>
+      <div
+        role="radiogroup"
+        class="flex gap-1 self-start"
+        [attr.aria-labelledby]="id('rating-label')"
+        [attr.aria-describedby]="id('rating-error')"
+        (mouseleave)="hovered.set(0)"
+      >
+        @for (star of stars; track star) {
+          <label
+            class="cursor-pointer rounded-sm has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            (mouseenter)="hovered.set(star)"
+          >
+            <input
+              type="radio"
+              class="sr-only"
+              [name]="id('rating')"
+              [value]="star"
+              [checked]="reviewForm.rating().value() === star"
+              [attr.aria-label]="star + (star === 1 ? ' star' : ' stars')"
+              (change)="setRating(star)"
+            />
+            <ng-icon
+              name="lucideStar"
+              size="28"
+              aria-hidden="true"
+              [class]="star <= shownRating() ? 'text-brass [&_svg]:fill-current' : 'text-brass'"
+            />
+          </label>
+        }
+      </div>
+      @if (reviewForm.rating().touched() && reviewForm.rating().invalid()) {
+        <p class="text-xs leading-4 text-destructive" [id]="id('rating-error')">
+          {{ reviewForm.rating().errors()[0].message }}
+        </p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label hlmLabel [for]="id('text')">Your review</label>
+      <textarea
+        hlmTextarea
+        rows="4"
+        class="min-h-22"
+        [id]="id('text')"
+        [attr.aria-describedby]="id('text-hint')"
+        [forceInvalid]="reviewForm.text().touched() && reviewForm.text().invalid()"
+        [formField]="reviewForm.text"
+      ></textarea>
+      @if (reviewForm.text().touched() && reviewForm.text().invalid()) {
+        <p class="text-xs leading-4 text-destructive" [id]="id('text-hint')">
+          {{ reviewForm.text().errors()[0].message }}
+        </p>
+      } @else {
+        <p class="text-xs leading-4 text-muted-foreground" [id]="id('text-hint')">
+          {{ textMin }} to {{ textMax }} characters.
+        </p>
+      }
+    </div>
+
+    <button hlmBtn type="submit" class="w-full" [disabled]="reviewForm().submitting()">
+      <ng-icon name="lucideMessageSquare" aria-hidden="true" />
+      {{ reviewForm().submitting() ? 'Publishing…' : 'Publish review' }}
+    </button>
+  </form>
+}

@@ -1,9 +1,27 @@
 <div class="page-container flex flex-col gap-6 pt-6 lg:gap-8 lg:py-12">
   <div class="flex flex-col gap-1 lg:gap-8">
-    <app-booking-stepper [step]="1" />
-    <h1 class="text-3xl leading-9 lg:text-[2.5rem] lg:leading-12 lg:tracking-[-0.5px]">
-      When are you coming?
-    </h1>
+    @if (draft.original(); as original) {
+      <a
+        hlmBtn
+        variant="link"
+        class="hidden self-start lg:inline-flex"
+        routerLink="/my-booking"
+        [queryParams]="{ code: original.code }"
+      >
+        <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+        My booking
+      </a>
+    } @else {
+      <app-booking-stepper [step]="1" />
+    }
+    <div class="flex flex-col gap-1 lg:gap-2">
+      @if (draft.original(); as original) {
+        <app-change-eyebrow [code]="original.code" [step]="1" />
+      }
+      <h1 class="text-3xl leading-9 lg:text-[2.5rem] lg:leading-12 lg:tracking-[-0.5px]">
+        {{ draft.original() ? 'Change your booking' : 'When are you coming?' }}
+      </h1>
+    </div>
   </div>
 
   <div class="grid items-start gap-6 lg:grid-cols-12">
@@ -61,7 +79,7 @@
                 hlmToggleGroupItem
                 [value]="day.value"
                 [aria-label]="day.moment | date: 'EEEE, d MMMM' : 'UTC'"
-                [class.max-sm:hidden]="i > 3"
+                [class.max-sm:hidden]="i > 3 && day.value !== draft.date()"
               >
                 {{ day.label }}
               </button>
