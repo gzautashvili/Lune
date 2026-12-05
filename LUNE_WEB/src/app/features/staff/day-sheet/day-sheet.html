@@ -171,7 +171,10 @@
       </thead>
       <tbody>
         @for (b of rows(); track b.id) {
-          <tr class="border-t" [class.bg-table-free]="isNext(b)">
+          <tr
+            class="border-t hover:bg-table-free/50 data-menu-open:bg-table-free/50"
+            [attr.data-menu-open]="menuFor() === b.id ? '' : null"
+          >
             <td class="py-3 pr-4 pl-6 font-medium whitespace-nowrap">
               {{ b.startsAt | date: 'HH:mm' : 'UTC' }} – {{ b.endsAt | date: 'HH:mm' : 'UTC' }}
             </td>
@@ -234,6 +237,8 @@
                   [attr.aria-label]="'More actions for ' + b.guestName"
                   [hlmDropdownMenuTrigger]="menu"
                   [hlmDropdownMenuTriggerData]="{ $implicit: b }"
+                  (hlmDropdownMenuOpened)="menuFor.set(b.id)"
+                  (hlmDropdownMenuClosed)="menuFor.set(null)"
                   align="end"
                 >
                   <ng-icon name="lucideEllipsis" aria-hidden="true" />
@@ -272,6 +277,12 @@
 
 <ng-template #menu let-b>
   <hlm-dropdown-menu class="w-48">
+    @if (b.status === 'Confirmed') {
+      <button hlmDropdownMenuItem type="button" (triggered)="askEdit(b)">
+        <ng-icon name="lucidePencil" aria-hidden="true" />
+        Edit booking
+      </button>
+    }
     <button hlmDropdownMenuItem type="button" (triggered)="copyCode(b)">
       <ng-icon name="lucideCopy" aria-hidden="true" />
       Copy code
@@ -324,3 +335,15 @@
     }
   </hlm-alert-dialog-content>
 </hlm-alert-dialog>
+
+<hlm-dialog #editDialog (closed)="editTarget.set(null)">
+  <hlm-dialog-content
+    *hlmDialogPortal="let ctx"
+    class="block bg-card shadow-lg ring-border sm:max-w-[32.5rem]"
+    [showCloseButton]="false"
+  >
+    @if (editTarget(); as b) {
+      <app-edit-booking-form [booking]="b" (done)="edited(); ctx.close()" />
+    }
+  </hlm-dialog-content>
+</hlm-dialog>

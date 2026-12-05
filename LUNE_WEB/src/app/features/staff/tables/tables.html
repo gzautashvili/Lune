@@ -1,0 +1,53 @@
+<div class="flex flex-col gap-6">
+  <header class="flex flex-col gap-1">
+    <h1 class="text-3xl leading-9">Tables</h1>
+    <p class="text-sm text-muted-foreground">
+      Now · {{ room.minute() | date: 'HH:mm' : 'UTC' }} · updates every minute
+      @if (room.loaded()) {
+        · {{ summary().seated }} seated, {{ summary().booked }} booked within
+        {{ room.durationLong() ?? 'the booking time' }}, {{ summary().free }} free
+      }
+    </p>
+  </header>
+
+  <div class="grid grid-cols-12 items-start gap-6">
+    <section
+      class="col-span-8 flex flex-col gap-4 rounded-xl border bg-card p-6"
+      aria-labelledby="room-heading"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h2 id="room-heading" class="font-sans text-sm font-semibold">Room right now</h2>
+        <app-room-legend [duration]="room.durationShort()" />
+      </div>
+
+      @if (room.failed()) {
+        <div hlmAlert variant="destructive">
+          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+          <h3 hlmAlertTitle class="font-sans">The room couldn’t be loaded</h3>
+          <p hlmAlertDescription>Reload the page to try again.</p>
+        </div>
+      } @else if (room.loaded()) {
+        <app-floor-plan
+          [tables]="spots()"
+          [street]="room.street()"
+          [(selectedId)]="selectedId"
+          selection="ring"
+          ariaLabel="Tables in the dining room right now"
+        />
+      } @else {
+        <div class="aspect-[756/680] animate-pulse rounded-md bg-muted" aria-hidden="true"></div>
+      }
+
+      <div hlmAlert>
+        <ng-icon name="lucideInfo" aria-hidden="true" />
+        <h3 hlmAlertTitle class="font-sans">Click a table to see its booking</h3>
+        <p hlmAlertDescription>
+          Seated tables show when they end, booked tables show the start time and guests. Free
+          tables can take a walk-in.
+        </p>
+      </div>
+    </section>
+
+    <app-table-details class="col-span-4" [row]="selected()" (changed)="room.refresh()" />
+  </div>
+</div>

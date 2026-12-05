@@ -5,6 +5,7 @@ import {
   lucideArmchair,
   lucideClipboardList,
   lucideLayoutGrid,
+  lucideLock,
   lucideLogOut,
   lucideMoon,
   lucideSettings2,
@@ -14,7 +15,9 @@ import {
 } from '@ng-icons/lucide';
 import { HlmAvatarImports } from '@spartan-ng/helm/avatar';
 import { HlmBadge } from '@spartan-ng/helm/badge';
+import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { AuthService } from '@core/auth/auth.service';
+import { ChangePasswordForm } from './change-password/change-password-form';
 
 interface NavLink {
   path: string;
@@ -25,12 +28,22 @@ interface NavLink {
 
 @Component({
   selector: 'app-staff-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon, HlmAvatarImports, HlmBadge],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    NgIcon,
+    HlmAvatarImports,
+    HlmBadge,
+    HlmDialogImports,
+    ChangePasswordForm,
+  ],
   providers: [
     provideIcons({
       lucideArmchair,
       lucideClipboardList,
       lucideLayoutGrid,
+      lucideLock,
       lucideLogOut,
       lucideMoon,
       lucideSettings2,

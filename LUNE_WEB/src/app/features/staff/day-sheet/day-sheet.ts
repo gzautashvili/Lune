@@ -10,6 +10,7 @@ import {
   lucideCircleCheck,
   lucideCopy,
   lucideEllipsis,
+  lucidePencil,
   lucideSearch,
   lucideUser,
   lucideUserX,
@@ -18,6 +19,7 @@ import {
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmAlertDialog, HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
@@ -27,6 +29,7 @@ import type { BookingResponse, BookingStatus, TableResponse } from '@core/api/ap
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
 import { StatusBadge } from '@shared/status-badge/status-badge';
+import { EditBookingForm } from './edit-booking/edit-booking-form';
 
 type StatusFilter = 'All' | BookingStatus;
 type BookingAction = 'seat' | 'complete' | 'no-show' | 'cancel';
@@ -59,6 +62,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
     HlmInput,
     HlmTooltip,
     HlmAlertDialogImports,
+    HlmDialogImports,
+    EditBookingForm,
     HlmDropdownMenuImports,
     HlmToggleGroupImports,
     StatusBadge,
@@ -71,6 +76,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
       lucideCircleCheck,
       lucideCopy,
       lucideEllipsis,
+      lucidePencil,
       lucideSearch,
       lucideUser,
       lucideUserX,
@@ -104,8 +110,11 @@ export default class DaySheet {
   protected readonly status = signal<StatusFilter>('All');
   protected readonly search = signal('');
   protected readonly pending = signal<string | null>(null);
+  protected readonly menuFor = signal<string | null>(null);
   protected readonly cancelTarget = signal<BookingResponse | null>(null);
   private readonly cancelDialog = viewChild.required(HlmAlertDialog);
+  protected readonly editTarget = signal<BookingResponse | null>(null);
+  private readonly editDialog = viewChild.required<HlmDialog>('editDialog');
 
   private readonly all = computed(() => this.bookings.value() ?? []);
   private readonly active = computed(() => this.all().filter((b) => b.status !== 'Cancelled'));
@@ -222,10 +231,6 @@ export default class DaySheet {
     return [b.occasion === 'None' ? null : b.occasion, b.note].filter(Boolean).join(' · ');
   }
 
-  protected isNext(b: BookingResponse): boolean {
-    return this.isToday() && b.status === 'Confirmed' && b.startsAt === this.nextStart();
-  }
-
   protected async copyCode(b: BookingResponse): Promise<void> {
     try {
       await navigator.clipboard.writeText(b.code);
@@ -233,6 +238,15 @@ export default class DaySheet {
     } catch {
       toast.error('Couldn’t copy the code.');
     }
+  }
+
+  protected askEdit(b: BookingResponse): void {
+    this.editTarget.set(b);
+    this.editDialog().open();
+  }
+
+  protected edited(): void {
+    this.bookings.reload();
   }
 
   protected askCancel(b: BookingResponse): void {

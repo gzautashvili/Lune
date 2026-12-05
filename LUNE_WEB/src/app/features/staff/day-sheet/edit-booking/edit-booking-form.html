@@ -1,0 +1,128 @@
+<form class="flex flex-col gap-5" novalidate (submit)="save($event)">
+  <div class="flex items-start gap-4">
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+      <h2 hlmDialogTitle class="font-serif text-xl leading-7 font-medium">Edit booking</h2>
+      <p hlmDialogDescription>
+        {{ booking().guestName }} · {{ booking().code }} ·
+        {{ bookedToday() ? 'today' : (booking().startsAt | date: 'EEE d MMM' : 'UTC') }}
+        {{ booking().startsAt | date: 'HH:mm' : 'UTC' }} –
+        {{ booking().endsAt | date: 'HH:mm' : 'UTC' }}, Table {{ booking().tableNumber }}
+      </p>
+    </div>
+    <button hlmBtn hlmDialogClose variant="ghost" size="icon" type="button" aria-label="Close">
+      <ng-icon name="lucideX" aria-hidden="true" />
+    </button>
+  </div>
+
+  @if (error(); as error) {
+    <div hlmAlert variant="destructive">
+      <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+      <h3 hlmAlertTitle class="font-sans">The booking couldn’t be changed</h3>
+      <p hlmAlertDescription>{{ error }}</p>
+    </div>
+  }
+
+  <div class="grid grid-cols-2 gap-x-4 gap-y-4">
+    <div class="flex flex-col gap-2">
+      <label hlmLabel for="edit-date">Date</label>
+      <div
+        class="relative flex h-10 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm shadow-xs has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+      >
+        <ng-icon name="lucideCalendar" size="16" class="text-muted-foreground" aria-hidden="true" />
+        <span aria-hidden="true">{{ date() + 'T00:00:00Z' | date: 'EEE, d MMMM y' : 'UTC' }}</span>
+        <input
+          #dateInput
+          id="edit-date"
+          type="date"
+          class="absolute inset-0 cursor-pointer opacity-0"
+          [min]="today"
+          [max]="lastDate()"
+          [value]="date()"
+          (click)="openPicker($event)"
+          (change)="pickDate(dateInput.value)"
+        />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label hlmLabel for="edit-time">Time</label>
+      <hlm-select
+        class="**:data-[slot=select-trigger]:h-10 **:data-[slot=select-trigger]:px-3"
+        [value]="startsAt()"
+        [itemToString]="timeLabel"
+        (valueChange)="startsAt.set($event ?? null)"
+      >
+        <hlm-select-trigger class="w-full" buttonId="edit-time">
+          <hlm-select-value placeholder="Choose a time" />
+        </hlm-select-trigger>
+        <hlm-select-content *hlmSelectPortal class="max-h-72">
+          @for (time of times(); track time) {
+            <hlm-select-item [value]="time">{{ timeLabel(time) }}</hlm-select-item>
+          }
+        </hlm-select-content>
+      </hlm-select>
+      <p id="edit-time-hint" class="text-xs leading-4 text-muted-foreground">
+        @if (timeHint(); as hint) {
+          {{ hint }}
+        } @else if (endsAt(); as endsAt) {
+          Until {{ endsAt | date: 'HH:mm' : 'UTC' }}
+        }
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label hlmLabel for="edit-guests">Guests</label>
+      <hlm-select
+        class="**:data-[slot=select-trigger]:h-10 **:data-[slot=select-trigger]:px-3"
+        [value]="guests()"
+        (valueChange)="guests.set($event ?? guests())"
+      >
+        <hlm-select-trigger class="w-full" buttonId="edit-guests">
+          <hlm-select-value />
+        </hlm-select-trigger>
+        <hlm-select-content *hlmSelectPortal class="max-h-72">
+          @for (size of partySizes(); track size) {
+            <hlm-select-item [value]="size">{{ size }}</hlm-select-item>
+          }
+        </hlm-select-content>
+      </hlm-select>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label hlmLabel for="edit-table">Table</label>
+      <hlm-select
+        class="**:data-[slot=select-trigger]:h-10 **:data-[slot=select-trigger]:px-3"
+        [value]="tableId()"
+        [disabled]="!startsAt()"
+        [itemToString]="tableLabel"
+        (valueChange)="tableId.set($event ?? null)"
+      >
+        <hlm-select-trigger class="w-full" buttonId="edit-table">
+          <hlm-select-value placeholder="Choose a table" />
+        </hlm-select-trigger>
+        <hlm-select-content *hlmSelectPortal class="max-h-72">
+          @for (table of freeTables(); track table.tableId) {
+            <hlm-select-item [value]="table.tableId">{{
+              tableLabel(table.tableId)
+            }}</hlm-select-item>
+          }
+        </hlm-select-content>
+      </hlm-select>
+      <p id="edit-table-hint" class="text-xs leading-4 text-muted-foreground">
+        @if (tableHint(); as hint) {
+          {{ hint }}
+        } @else {
+          Free tables for {{ guests() }} {{ guests() === 1 ? 'guest' : 'guests' }} at
+          {{ startsAt() | date: 'HH:mm' : 'UTC' }}
+        }
+      </p>
+    </div>
+  </div>
+
+  <div class="flex justify-end gap-3">
+    <button hlmBtn hlmDialogClose variant="outline" type="button">Cancel</button>
+    <button hlmBtn type="submit" [disabled]="!canSave()">
+      {{ saving() ? 'Saving…' : 'Save changes' }}
+    </button>
+  </div>
+</form>

@@ -41,6 +41,23 @@
         <p class="truncate text-xs leading-4 text-muted-foreground">{{ auth.user()?.email }}</p>
       </div>
     </div>
+    <hlm-dialog>
+      <button
+        hlmDialogTrigger
+        type="button"
+        class="flex h-9 w-full items-center gap-3 rounded-md px-3 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <ng-icon name="lucideLock" aria-hidden="true" />
+        Change password
+      </button>
+      <hlm-dialog-content
+        *hlmDialogPortal="let ctx"
+        class="block bg-card shadow-lg ring-border sm:max-w-[27.5rem]"
+        [showCloseButton]="false"
+      >
+        <app-change-password-form (done)="ctx.close()" />
+      </hlm-dialog-content>
+    </hlm-dialog>
     <button
       type="button"
       class="flex h-9 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"

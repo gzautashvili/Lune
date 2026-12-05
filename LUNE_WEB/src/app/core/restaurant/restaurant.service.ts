@@ -22,9 +22,7 @@ export class RestaurantService {
 
   readonly displayPhone = computed(() => {
     const phone = this.settings.value()?.phone;
-    if (!phone) return null;
-    const georgian = /^\+995(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(phone);
-    return georgian ? `+995 ${georgian.slice(1).join(' ')}` : phone;
+    return phone ? formatPhone(phone) : null;
   });
 }
 
@@ -36,4 +34,11 @@ export function formatDuration(minutes: number): string {
   if (minutes % 60 !== 0) return `${minutes} minutes`;
   const hours = minutes / 60;
   return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
+export function formatPhone(phone: string): string {
+  const parts =
+    /^\+995(5\d{2})(\d{2})(\d{2})(\d{2})$/.exec(phone) ??
+    /^\+995(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(phone);
+  return parts ? `+995 ${parts.slice(1).join(' ')}` : phone;
 }

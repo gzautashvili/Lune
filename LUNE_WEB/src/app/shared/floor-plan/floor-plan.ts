@@ -1,106 +1,302 @@
-import { Component, computed, input, model } from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  model,
+  signal,
+  viewChild,
+} from '@angular/core';
 import type { TableAvailability, TableAvailabilityStatus } from '@core/api/api.types';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowRight } from '@ng-icons/lucide';
+import { lucideArrowRight, lucideArrowUp } from '@ng-icons/lucide';
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
+import { FloorPlanTable, type FloorPlanTableLook, tableSize } from './floor-plan-table';
+
+export interface FloorPlanSpot {
+  tableId: string;
+  number: number;
+  seats: number;
+  positionX: number;
+  positionY: number;
+  look: Exclude<FloorPlanTableLook, 'selected'>;
+  state: string;
+  pickable: boolean;
+  tag?: { text: string; tone: 'seated' | 'upcoming' | 'muted' } | null;
+}
 
 export function canPickTable(table: TableAvailability): boolean {
   return table.status === 'Free' || table.status === 'Yours';
 }
 
+export function guestSpot(table: TableAvailability): FloorPlanSpot {
+  const pickable = canPickTable(table);
+  return {
+    ...table,
+    look: pickable ? 'free' : table.status === 'Booked' ? 'booked' : 'unavailable',
+    state: STATUS_LABELS[table.status],
+    pickable,
+  };
+}
+
+const ROOM_WIDTH = 756;
+const CELL = 36;
+const FLOOR_TOP = 36;
+const MIN_SCALE = 0.6;
+
+const TAG_TONES = {
+  seated: 'border-status-seated/50 text-[color-mix(in_oklab,var(--status-seated),black_30%)]',
+  upcoming: 'border-status-confirmed/50 text-status-confirmed',
+  muted: 'border-muted-foreground/50 text-muted-foreground',
+};
+
 const STATUS_LABELS: Record<TableAvailabilityStatus, string> = {
-  Free: 'free',
-  Yours: 'your current table',
+  Free: 'free · click to choose',
+  Yours: 'your current table · click to keep it',
   Booked: 'booked at this time',
   TooSmall: 'too small for your party',
-  TooBig: 'too big for your party',
-  Closed: 'not in use',
+  TooBig: 'for bigger groups',
+  Closed: 'closed',
 };
+
+const BOTTLES = ['wine', 'green', 'brass', 'wine', 'green', 'brass', 'wine', 'green', 'brass'];
+const STOOLS = [0, 1, 2, 3, 4, 5];
+const WINDOWS = [24, 168, 312, 456];
+const PLANTS = [344, 496, 706];
 
 @Component({
   selector: 'app-floor-plan',
-  imports: [NgIcon],
-  providers: [provideIcons({ lucideArrowRight })],
-  host: { class: 'flex flex-col gap-3 lg:gap-4' },
+  imports: [NgOptimizedImage, NgIcon, HlmTooltip, FloorPlanTable],
+  providers: [provideIcons({ lucideArrowRight, lucideArrowUp })],
+  host: { class: 'flex flex-col gap-3' },
   template: `
-    <p
-      class="rounded-md bg-accent py-1 text-center text-xs leading-4 text-muted-foreground lg:py-2"
-    >
-      Windows
-      @if (street(); as street) {
-        <span class="hidden lg:inline">· {{ street }}</span>
-      }
-    </p>
-
-    <div
-      role="group"
-      [attr.aria-label]="ariaLabel()"
-      class="grid grid-cols-[repeat(var(--columns),minmax(0,1fr))] gap-2 lg:grid-cols-[repeat(var(--columns),minmax(0,1fr))_3rem] lg:gap-4"
-      [style.--columns]="grid().columns"
-    >
-      @for (table of tables(); track table.tableId) {
-        @let selected = table.tableId === selectedId();
-        <button
-          type="button"
-          class="flex h-18 flex-col items-center justify-center gap-0.5 rounded-xl border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed lg:h-22"
-          [class]="tileClass(table, selected)"
-          [style.grid-column]="table.positionX + 1"
-          [style.grid-row]="table.positionY + 1"
-          [disabled]="!canPick(table)"
-          [attr.aria-pressed]="selected"
-          [attr.aria-label]="tableLabel(table, selected)"
-          (click)="selectedId.set(table.tableId)"
+    <div class="relative">
+      <div #viewport class="overflow-x-auto overflow-y-hidden" (scroll)="onScroll()">
+        <div
+          class="relative h-170 w-189 font-sans"
+          [style.zoom]="scale()"
+          role="group"
+          [attr.aria-label]="ariaLabel()"
         >
-          <span class="font-serif text-2xl leading-8 font-medium" aria-hidden="true">
-            {{ table.number }}
-          </span>
-          <span class="text-xs leading-4" aria-hidden="true">{{ table.seats }} seats</span>
-        </button>
-      }
-      <div
-        class="hidden items-center justify-center rounded-lg bg-muted lg:flex"
-        [style.grid-column]="grid().columns + 1"
-        [style.grid-row]="'1 / span ' + grid().rows"
-      >
-        <span class="text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground">
-          BAR
-        </span>
+          <div aria-hidden="true">
+            <div class="absolute inset-x-0 top-0 h-7 rounded-md bg-muted"></div>
+            <p
+              class="absolute inset-x-0 top-1.75 text-center text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase"
+            >
+              {{ street() }}
+            </p>
+
+            <svg class="absolute top-9 left-0 rounded" width="756" height="612">
+              <defs>
+                <pattern id="lune-planks" width="180" height="48" patternUnits="userSpaceOnUse">
+                  <rect y="23.5" width="180" height="1" class="fill-border" />
+                  <rect y="47.5" width="180" height="1" class="fill-border" />
+                  <rect x="60" width="1" height="24" class="fill-border" />
+                  <rect x="150" y="24" width="1" height="24" class="fill-border" />
+                </pattern>
+              </defs>
+              <rect width="756" height="612" class="fill-background" />
+              <rect width="756" height="612" fill="url(#lune-planks)" />
+            </svg>
+            <div class="absolute top-9 left-0 h-153 w-189 rounded border-6 border-foreground"></div>
+
+            @for (left of windows; track left) {
+              <div
+                class="absolute top-9 h-1.5 w-30 border-[1.5px] border-brass bg-card"
+                [style.left.px]="left"
+              ></div>
+              <div class="absolute top-9 h-1.5 w-0.5 bg-brass" [style.left.px]="left + 59"></div>
+            }
+
+            <div class="absolute top-15 left-180.5 h-78 w-7 rounded border bg-muted"></div>
+            @for (bottle of bottles; track $index) {
+              <span class="absolute left-183 block" [style.top.px]="72 + $index * 32">
+                <img
+                  [ngSrc]="'/floor-plan/bottle-' + bottle + '.svg'"
+                  width="8"
+                  height="8"
+                  alt=""
+                />
+              </span>
+            }
+            <div
+              class="absolute top-18 left-156 flex h-72 w-11 items-center justify-center rounded-lg border-[1.5px] border-brass bg-brass"
+            >
+              <span
+                class="rotate-90 text-xs leading-4 font-semibold tracking-[0.1em] text-foreground uppercase"
+              >
+                Bar
+              </span>
+            </div>
+            @for (stool of stools; track stool) {
+              <span class="absolute left-148.5 block" [style.top.px]="84 + stool * 46">
+                <img ngSrc="/floor-plan/bar-stool.svg" width="22" height="22" alt="" />
+              </span>
+            }
+
+            <div class="absolute top-126 left-187.5 h-16 w-1.5 bg-background"></div>
+            <img
+              class="absolute top-126 left-171.5"
+              ngSrc="/floor-plan/kitchen-door-swing.svg"
+              width="64"
+              height="64"
+              alt=""
+            />
+            <p class="absolute top-132 left-144.25 text-xs leading-4 text-muted-foreground">
+              Kitchen · staff only
+            </p>
+
+            <div class="absolute top-160.5 left-99 h-1.5 w-21 bg-background"></div>
+            <img
+              class="absolute top-139.5 left-99"
+              ngSrc="/floor-plan/entrance-door-swing.svg"
+              width="84"
+              height="84"
+              alt=""
+            />
+            <p
+              class="absolute top-164 left-98 flex items-center gap-1.5 text-xs leading-4 font-semibold tracking-[0.1em] text-foreground uppercase"
+            >
+              <ng-icon name="lucideArrowUp" size="12" />
+              Entrance
+            </p>
+
+            @for (left of plants; track left) {
+              <span class="absolute top-150 block" [style.left.px]="left">
+                <img ngSrc="/floor-plan/plant.svg" width="32" height="32" alt="" />
+              </span>
+              <span class="absolute top-152.5 block" [style.left.px]="left + 10">
+                <img ngSrc="/floor-plan/plant-core.svg" width="12" height="12" alt="" />
+              </span>
+            }
+          </div>
+
+          @for (table of tables(); track table.tableId) {
+            @let selected = table.tableId === selectedId();
+            @let label = tableLabel(table, selected);
+            <button
+              type="button"
+              class="absolute rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed"
+              [hlmTooltip]="label"
+              [style.left.px]="table.positionX * cell"
+              [style.top.px]="tableTop(table)"
+              [attr.aria-disabled]="table.pickable ? null : true"
+              [attr.aria-pressed]="selected"
+              [attr.aria-label]="label"
+              (click)="choose(table)"
+            >
+              @if (selected && selection() === 'ring') {
+                <span
+                  class="pointer-events-none absolute -inset-1.5 rounded-xl border-2 border-primary"
+                  aria-hidden="true"
+                ></span>
+              }
+              <app-floor-plan-table
+                [number]="table.number"
+                [seats]="table.seats"
+                [look]="selected && selection() === 'fill' ? 'selected' : table.look"
+              />
+            </button>
+            @if (table.tag; as tag) {
+              @let size = sizeOf(table);
+              <div
+                class="pointer-events-none absolute"
+                aria-hidden="true"
+                [style.left.px]="table.positionX * cell + size.width / 2"
+                [style.top.px]="tableTop(table) + size.height + 2"
+              >
+                <p
+                  class="-translate-x-1/2 rounded-full border bg-card px-1.5 py-0.5 text-xs leading-4 font-medium whitespace-nowrap"
+                  [class]="tagTones[tag.tone]"
+                  [style.zoom]="1 / scale()"
+                >
+                  {{ tag.text }}
+                </p>
+              </div>
+            }
+          }
+        </div>
       </div>
+      @if (overflowing() && !scrolledToEnd()) {
+        <div
+          class="pointer-events-none absolute inset-y-0 -right-0.5 w-10 bg-linear-to-r from-card/0 to-card"
+          aria-hidden="true"
+        ></div>
+      }
     </div>
 
-    <p class="flex items-center gap-2 text-xs leading-4 text-muted-foreground">
-      <ng-icon name="lucideArrowRight" size="16" aria-hidden="true" />
-      Entrance
-    </p>
+    @if (overflowing()) {
+      <p class="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground">
+        Swipe to see the bar and the rest of the room
+        <ng-icon name="lucideArrowRight" size="14" aria-hidden="true" />
+      </p>
+    }
   `,
 })
 export class FloorPlan {
-  readonly tables = input.required<TableAvailability[]>();
+  readonly tables = input.required<FloorPlanSpot[]>();
   readonly selectedId = model<string | null>(null);
   readonly street = input<string | null>(null);
   readonly ariaLabel = input('Tables');
+  readonly selectedState = input('your table');
+  readonly selection = input<'fill' | 'ring'>('fill');
 
-  protected readonly grid = computed(() => {
-    const tables = this.tables();
-    return {
-      columns: Math.max(1, ...tables.map((t) => t.positionX + 1)),
-      rows: Math.max(1, ...tables.map((t) => t.positionY + 1)),
-    };
-  });
+  protected readonly cell = CELL;
+  protected readonly bottles = BOTTLES;
+  protected readonly stools = STOOLS;
+  protected readonly windows = WINDOWS;
+  protected readonly plants = PLANTS;
+  protected readonly tagTones = TAG_TONES;
 
-  protected tileClass(table: TableAvailability, selected: boolean): string {
-    if (selected) return 'border-2 border-primary bg-primary text-primary-foreground shadow-md';
-    if (canPickTable(table))
-      return 'border-table-free-border bg-table-free text-primary hover:border-primary';
-    if (table.status === 'Booked') return 'border-table-taken bg-table-taken text-muted-foreground';
-    return 'border-dashed border-border bg-card text-muted-foreground';
+  private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
+  private readonly viewportWidth = signal(ROOM_WIDTH);
+  protected readonly scrolledToEnd = signal(false);
+
+  protected readonly scale = computed(() =>
+    Math.min(1, Math.max(MIN_SCALE, this.viewportWidth() / ROOM_WIDTH)),
+  );
+  protected readonly overflowing = computed(
+    () => this.viewportWidth() < ROOM_WIDTH * this.scale() - 1,
+  );
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const element = this.viewport().nativeElement;
+      const observer = new ResizeObserver(() => {
+        this.viewportWidth.set(element.clientWidth);
+        this.onScroll();
+      });
+      observer.observe(element);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
   }
 
-  protected tableLabel(table: TableAvailability, selected: boolean): string {
-    const state = selected ? 'chosen' : STATUS_LABELS[table.status];
-    return `Table ${table.number}, ${table.seats} seats, ${state}`;
+  protected onScroll(): void {
+    const element = this.viewport().nativeElement;
+    this.scrolledToEnd.set(element.scrollLeft + element.clientWidth >= element.scrollWidth - 1);
   }
 
-  protected canPick(table: TableAvailability): boolean {
-    return canPickTable(table);
+  protected tableTop(table: FloorPlanSpot): number {
+    const roundOffset = table.seats <= 2 ? 8 : 0;
+    return FLOOR_TOP + table.positionY * CELL + roundOffset;
+  }
+
+  protected sizeOf(table: FloorPlanSpot): { width: number; height: number } {
+    return tableSize(table.seats);
+  }
+
+  protected tableLabel(table: FloorPlanSpot, selected: boolean): string {
+    const state = selected && this.selection() === 'fill' ? this.selectedState() : table.state;
+    const tag = table.tag ? ` · ${table.tag.text}` : '';
+    return `Table ${table.number} · ${table.seats} seats · ${state}${tag}`;
+  }
+
+  protected choose(table: FloorPlanSpot): void {
+    if (table.pickable) this.selectedId.set(table.tableId);
   }
 }

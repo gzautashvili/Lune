@@ -1,0 +1,133 @@
+<section
+  class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs"
+  aria-labelledby="table-details-heading"
+>
+  @if (row(); as row) {
+    <div class="flex items-center justify-between gap-4">
+      <h2 id="table-details-heading" class="font-serif text-xl leading-7 font-medium">
+        Table {{ row.table.number }}
+      </h2>
+      <span hlmBadge variant="outline">{{ badge() }}</span>
+    </div>
+    <p class="text-sm text-muted-foreground">{{ timeline() }}</p>
+
+    @if (details().length) {
+      <dl class="flex flex-col gap-3 text-sm">
+        @for (item of details(); track item.label) {
+          <div class="flex items-start justify-between gap-4">
+            <dt class="shrink-0 text-muted-foreground">{{ item.label }}</dt>
+            <dd class="min-w-0 text-right font-medium break-words">{{ item.value }}</dd>
+          </div>
+        }
+      </dl>
+    }
+
+    @if (kind() !== 'closed') {
+      @if (details().length) {
+        <hr hlmSeparator />
+      }
+      <div class="flex flex-col gap-1">
+        <h3
+          class="font-sans text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase"
+        >
+          Next on this table
+        </h3>
+        <p class="text-sm font-medium">
+          @if (row.next; as next) {
+            {{ hhmm(next.startsAt) }} · {{ next.guestName }} · {{ next.guests }}
+            {{ next.guests === 1 ? 'guest' : 'guests' }}
+          } @else {
+            Nothing else booked today
+          }
+        </p>
+      </div>
+    }
+
+    @if (booking(); as b) {
+      <div class="flex flex-col gap-2">
+        @if (kind() === 'seated') {
+          <button
+            hlmBtn
+            size="lg"
+            type="button"
+            class="w-full"
+            [disabled]="pending()"
+            (click)="run(b, 'complete')"
+          >
+            <ng-icon name="lucideCircleCheck" aria-hidden="true" />
+            Complete visit
+          </button>
+        } @else {
+          <button
+            hlmBtn
+            size="lg"
+            type="button"
+            class="w-full"
+            [disabled]="pending()"
+            (click)="run(b, 'seat')"
+          >
+            <ng-icon name="lucideArmchair" aria-hidden="true" />
+            Seat guests
+          </button>
+          @if (started()) {
+            <button
+              hlmBtn
+              size="lg"
+              variant="outline"
+              type="button"
+              class="w-full"
+              [disabled]="pending()"
+              (click)="run(b, 'no-show')"
+            >
+              <ng-icon name="lucideUserX" aria-hidden="true" />
+              Mark as no-show
+            </button>
+          } @else {
+            <button
+              hlmBtn
+              size="lg"
+              variant="outline"
+              type="button"
+              class="w-full"
+              [disabled]="pending()"
+              (click)="edit(b)"
+            >
+              <ng-icon name="lucidePencil" aria-hidden="true" />
+              Edit booking
+            </button>
+          }
+        }
+      </div>
+    } @else if (kind() === 'free') {
+      <a
+        hlmBtn
+        size="lg"
+        class="w-full"
+        routerLink="/staff/walk-in"
+        [queryParams]="{ table: row.table.id }"
+      >
+        <ng-icon name="lucideUserPlus" aria-hidden="true" />
+        Seat a walk-in here
+      </a>
+    }
+  } @else {
+    <h2 id="table-details-heading" class="font-serif text-xl leading-7 font-medium">
+      No table chosen
+    </h2>
+    <p class="text-sm text-muted-foreground">
+      Click a table on the plan to see who is there and what comes next.
+    </p>
+  }
+</section>
+
+<hlm-dialog #editDialog (closed)="editTarget.set(null)">
+  <hlm-dialog-content
+    *hlmDialogPortal="let ctx"
+    class="block bg-card shadow-lg ring-border sm:max-w-[32.5rem]"
+    [showCloseButton]="false"
+  >
+    @if (editTarget(); as b) {
+      <app-edit-booking-form [booking]="b" (done)="changed.emit(); ctx.close()" />
+    }
+  </hlm-dialog-content>
+</hlm-dialog>

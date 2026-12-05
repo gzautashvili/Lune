@@ -1,0 +1,211 @@
+<div class="flex flex-col gap-6">
+  <header class="flex flex-col gap-1">
+    <h1 class="text-3xl leading-9">Seat a walk-in</h1>
+    <p class="text-sm text-muted-foreground">
+      Now · {{ room.minute() | date: 'HH:mm' : 'UTC' }}
+      @if (room.heldUntil(); as heldUntil) {
+        · the table is held until {{ heldUntil | date: 'HH:mm' : 'UTC' }}
+      }
+    </p>
+  </header>
+
+  <div class="grid grid-cols-12 items-start gap-6">
+    <section
+      class="col-span-8 flex flex-col gap-4 rounded-xl border bg-card p-6"
+      aria-labelledby="room-heading"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h2 id="room-heading" class="font-sans text-sm font-semibold">Room right now</h2>
+        <app-room-legend
+          [duration]="room.durationShort()"
+          [showSelected]="true"
+          unavailableLabel="Too small · closed"
+        />
+      </div>
+
+      @if (room.failed()) {
+        <div hlmAlert variant="destructive">
+          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+          <h3 hlmAlertTitle class="font-sans">The room couldn’t be loaded</h3>
+          <p hlmAlertDescription>Reload the page to try again.</p>
+        </div>
+      } @else if (room.loaded()) {
+        <app-floor-plan
+          [tables]="spots()"
+          [street]="room.street()"
+          [(selectedId)]="selectedId"
+          selectedState="chosen for this walk-in"
+          ariaLabel="Tables in the dining room right now"
+        />
+      } @else {
+        <div class="aspect-[756/680] animate-pulse rounded-md bg-muted" aria-hidden="true"></div>
+      }
+
+      <div hlmAlert>
+        <ng-icon name="lucideInfo" aria-hidden="true" />
+        <h3 hlmAlertTitle class="font-sans">Walk-ins only need enough seats</h3>
+        <p hlmAlertDescription>
+          Any free table with at least as many seats as guests can be used. A table booked to start
+          within {{ room.durationLong() ?? 'the booking time' }} is busy.
+        </p>
+      </div>
+    </section>
+
+    <form
+      class="col-span-4 flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs"
+      aria-labelledby="guest-heading"
+      novalidate
+      (submit)="seat($event)"
+    >
+      <h2 id="guest-heading" class="font-serif text-xl leading-7 font-medium">Guest</h2>
+
+      @if (problem(); as problem) {
+        <div hlmAlert variant="destructive">
+          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+          <h3 hlmAlertTitle class="font-sans">The guests couldn’t be seated</h3>
+          <div hlmAlertDescription>
+            @if (problemErrors().length) {
+              <ul class="list-disc pl-4">
+                @for (error of problemErrors(); track error) {
+                  <li>{{ error }}</li>
+                }
+              </ul>
+            } @else {
+              <p>{{ problemMessage(problem) }}</p>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="flex flex-col gap-2">
+        <span id="walk-in-guests-label" hlmLabel>Guests</span>
+        <div class="flex items-center gap-2" role="group" aria-labelledby="walk-in-guests-label">
+          <button
+            hlmBtn
+            variant="outline"
+            size="icon"
+            type="button"
+            aria-label="One guest less"
+            [disabled]="guests() <= 1"
+            (click)="changeGuests(-1)"
+          >
+            <ng-icon name="lucideMinus" aria-hidden="true" />
+          </button>
+          <output
+            class="min-w-3 text-center font-serif text-2xl leading-8 font-medium"
+            aria-live="polite"
+            [attr.aria-label]="guests() + (guests() === 1 ? ' guest' : ' guests')"
+          >
+            {{ guests() }}
+          </output>
+          <button
+            hlmBtn
+            variant="outline"
+            size="icon"
+            type="button"
+            aria-label="One guest more"
+            [disabled]="guests() >= maxGuests()"
+            (click)="changeGuests(1)"
+          >
+            <ng-icon name="lucidePlus" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label hlmLabel for="walk-in-name">Name</label>
+        <div class="relative">
+          <ng-icon
+            name="lucideUser"
+            size="16"
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            hlmInput
+            id="walk-in-name"
+            placeholder="Nino Beridze"
+            type="text"
+            autocomplete="off"
+            class="w-full pl-9"
+            aria-describedby="walk-in-name-error"
+            [forceInvalid]="walkInForm.guestName().touched() && walkInForm.guestName().invalid()"
+            [formField]="walkInForm.guestName"
+          />
+        </div>
+        @if (walkInForm.guestName().touched() && walkInForm.guestName().invalid()) {
+          <p id="walk-in-name-error" class="text-xs leading-4 text-destructive">
+            {{ walkInForm.guestName().errors()[0].message }}
+          </p>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label hlmLabel for="walk-in-phone">Phone</label>
+        <div class="relative">
+          <ng-icon
+            name="lucidePhone"
+            size="16"
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            hlmInput
+            id="walk-in-phone"
+            type="tel"
+            autocomplete="off"
+            placeholder="+995555123456"
+            class="w-full pl-9"
+            aria-describedby="walk-in-phone-error"
+            [forceInvalid]="walkInForm.guestPhone().touched() && walkInForm.guestPhone().invalid()"
+            [formField]="walkInForm.guestPhone"
+          />
+        </div>
+        @if (walkInForm.guestPhone().touched() && walkInForm.guestPhone().invalid()) {
+          <p id="walk-in-phone-error" class="text-xs leading-4 text-destructive">
+            {{ walkInForm.guestPhone().errors()[0].message }}
+          </p>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label hlmLabel for="walk-in-note">Note (optional)</label>
+        <textarea
+          hlmTextarea
+          id="walk-in-note"
+          placeholder="High chair for a child."
+          rows="3"
+          class="min-h-22"
+          aria-describedby="walk-in-note-hint"
+          [forceInvalid]="walkInForm.note().invalid()"
+          [formField]="walkInForm.note"
+        ></textarea>
+        @if (walkInForm.note().invalid()) {
+          <p id="walk-in-note-hint" class="text-xs leading-4 text-destructive">
+            Up to {{ noteMax }} characters ({{ walkInForm.note().value().length }} used).
+          </p>
+        }
+      </div>
+
+      <hr hlmSeparator />
+
+      <div class="flex items-start justify-between gap-4 text-sm">
+        <span class="text-muted-foreground">Table</span>
+        <span class="text-right font-medium" aria-live="polite">
+          @if (selected(); as table) {
+            Table {{ table.number }} · {{ table.seats }} seats
+          } @else if (room.loaded() && freeCount() === 0) {
+            No free table for {{ guests() }}
+          } @else {
+            Choose on the plan
+          }
+        </span>
+      </div>
+
+      <button hlmBtn size="lg" type="submit" class="w-full" [disabled]="walkInForm().submitting()">
+        <ng-icon name="lucideArmchair" aria-hidden="true" />
+        {{ walkInForm().submitting() ? 'Seating…' : 'Seat now' }}
+      </button>
+    </form>
+  </div>
+</div>

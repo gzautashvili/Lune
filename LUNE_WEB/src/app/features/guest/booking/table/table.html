@@ -38,33 +38,7 @@
     >
       <h2 id="plan-label" class="sr-only">Floor plan</h2>
 
-      <ul
-        class="order-last grid grid-cols-2 gap-x-5 gap-y-3 text-xs leading-4 text-muted-foreground lg:order-first lg:flex"
-        aria-label="Legend"
-      >
-        <li class="flex items-center gap-2">
-          <span
-            class="size-4 rounded-full border border-table-free-border bg-table-free"
-            aria-hidden="true"
-          ></span>
-          Free
-        </li>
-        <li class="flex items-center gap-2">
-          <span class="size-4 rounded-full bg-primary" aria-hidden="true"></span>
-          Your table
-        </li>
-        <li class="flex items-center gap-2">
-          <span class="size-4 rounded-full bg-table-taken" aria-hidden="true"></span>
-          Booked
-        </li>
-        <li class="flex items-center gap-2">
-          <span
-            class="size-4 rounded-full border border-dashed border-border bg-card"
-            aria-hidden="true"
-          ></span>
-          Not for {{ draft.guests() }} {{ draft.guests() === 1 ? 'guest' : 'guests' }}
-        </li>
-      </ul>
+      <ng-container *ngTemplateOutlet="legend; context: { $implicit: 'hidden lg:flex' }" />
 
       @if (errorMessage(); as message) {
         <div hlmAlert variant="destructive">
@@ -76,11 +50,11 @@
           <button hlmBtn variant="outline" (click)="tables.reload()">Try again</button>
           <a hlmBtn variant="ghost" [routerLink]="draft.basePath()">Pick another time</a>
         </div>
-      } @else if (tables.value(); as list) {
+      } @else if (tables.value()) {
         <app-floor-plan
           class="transition-opacity"
           [class.opacity-60]="tables.isLoading()"
-          [tables]="list"
+          [tables]="spots()"
           [street]="street()"
           [selectedId]="draft.table()?.tableId ?? null"
           (selectedIdChange)="selectTable($event)"
@@ -97,25 +71,11 @@
               >.
             </p>
           </div>
-        } @else if (draft.original()) {
-          @if (biggerTables(); as bigger) {
-            <div hlmAlert class="hidden lg:grid">
-              <ng-icon name="lucideInfo" aria-hidden="true" />
-              <h3 hlmAlertTitle class="font-sans">{{ bigger }}</h3>
-              <p hlmAlertDescription>
-                They are too big for {{ draft.guests() }}
-                {{ draft.guests() === 1 ? 'guest' : 'guests' }}, so they can’t be chosen.
-              </p>
-            </div>
-          }
-        } @else {
+        } @else if (notOffered(); as reason) {
           <div hlmAlert class="hidden lg:grid">
             <ng-icon name="lucideInfo" aria-hidden="true" />
-            <h3 hlmAlertTitle class="font-sans">Some tables can’t be chosen</h3>
-            <p hlmAlertDescription>
-              They are booked at this time, or too small or too big for
-              {{ draft.guests() }} {{ draft.guests() === 1 ? 'guest' : 'guests' }}.
-            </p>
+            <h3 hlmAlertTitle class="font-sans">Why some tables are not offered</h3>
+            <p hlmAlertDescription>{{ reason }}</p>
           </div>
         }
       } @else {
@@ -137,6 +97,8 @@
       </p>
     </section>
 
+    <ng-container *ngTemplateOutlet="legend; context: { $implicit: 'lg:hidden' }" />
+
     <app-booking-summary class="sticky top-24 hidden lg:col-span-4 lg:block">
       <ng-container *ngTemplateOutlet="primaryAction" />
       @if (!draft.original()) {
@@ -151,6 +113,48 @@
   <app-booking-bar [text]="barText()">
     <ng-container *ngTemplateOutlet="primaryAction" />
   </app-booking-bar>
+
+  <ng-template #legend let-visibility>
+    <ul
+      class="grid grid-cols-2 gap-2 text-xs leading-4 text-muted-foreground lg:gap-5"
+      [class]="visibility"
+      aria-label="Legend"
+    >
+      <li class="flex items-center gap-2">
+        <span
+          class="size-3.5 rounded-full border border-table-free-border bg-table-free lg:size-4"
+          aria-hidden="true"
+        ></span>
+        Free
+      </li>
+      <li class="flex items-center gap-2">
+        <span
+          class="size-3.5 rounded-full border border-primary bg-primary lg:size-4"
+          aria-hidden="true"
+        ></span>
+        Your table
+      </li>
+      <li class="flex items-center gap-2">
+        <span
+          class="size-3.5 rounded-full border border-border bg-table-taken lg:size-4"
+          aria-hidden="true"
+        ></span>
+        Booked
+      </li>
+      <li class="flex items-center gap-2">
+        <span
+          class="size-3.5 rounded-full border border-dashed border-muted-foreground bg-card lg:size-4"
+          aria-hidden="true"
+        ></span>
+        <span
+          >Not for {{ draft.guests()
+          }}<span class="hidden lg:inline"
+            >&nbsp;{{ draft.guests() === 1 ? 'guest' : 'guests' }}</span
+          >&nbsp;· closed</span
+        >
+      </li>
+    </ul>
+  </ng-template>
 
   <ng-template #primaryAction>
     @if (draft.original()) {

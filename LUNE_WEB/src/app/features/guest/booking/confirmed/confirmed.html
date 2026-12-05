@@ -68,10 +68,16 @@
 
     <div hlmAlert role="note">
       <ng-icon name="lucideInfo" aria-hidden="true" />
-      <h2 hlmAlertTitle class="font-sans">No confirmation email</h2>
+      <h2 hlmAlertTitle class="font-sans">Code sent to your email</h2>
       <p hlmAlertDescription>
-        <span class="hidden md:inline">Lune does not send emails. </span>Take a screenshot or copy
-        the code.
+        @if (booking.value()?.guestEmail; as email) {
+          <span class="md:hidden">Sent to {{ email }}. Check spam if it isn’t there.</span>
+          <span class="hidden md:inline">
+            We sent {{ code() }} to {{ email }}. Not there? Check spam, or copy the code now.
+          </span>
+        } @else {
+          We sent {{ code() }} to your email. Not there? Check spam, or copy the code now.
+        }
       </p>
     </div>
   </section>

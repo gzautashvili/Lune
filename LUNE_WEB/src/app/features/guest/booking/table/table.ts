@@ -2,7 +2,11 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import type { TableAvailability, UpdateBookingRequest } from '@core/api/api.types';
+import type {
+  TableAvailability,
+  TableAvailabilityStatus,
+  UpdateBookingRequest,
+} from '@core/api/api.types';
 import { type ProblemDetails, problemMessage, toProblemDetails } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -16,7 +20,7 @@ import {
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCard } from '@spartan-ng/helm/card';
-import { FloorPlan, canPickTable } from '@shared/floor-plan/floor-plan';
+import { FloorPlan, canPickTable, guestSpot } from '@shared/floor-plan/floor-plan';
 import { firstValueFrom } from 'rxjs';
 import { BookingDraft } from '../booking-draft';
 import { BookingStepper, ChangeEyebrow } from '../booking-stepper';
@@ -79,6 +83,8 @@ export default class Table {
     return error ? problemMessage(toProblemDetails(error)) : null;
   });
 
+  protected readonly spots = computed(() => (this.tables.value() ?? []).map(guestSpot));
+
   protected readonly freeCount = computed(
     () => (this.tables.value() ?? []).filter((table) => canPickTable(table)).length,
   );
@@ -87,17 +93,24 @@ export default class Table {
     () => this.restaurant.addressLines()?.street.replace(/^\d+\s+/, '') ?? null,
   );
 
-  protected readonly biggerTables = computed(() => {
-    const numbers = (this.tables.value() ?? [])
-      .filter((table) => table.status === 'TooBig')
-      .map((table) => table.number)
-      .sort((a, b) => a - b);
-    if (numbers.length === 0) return null;
-    if (numbers.length === 1) return `Table ${numbers[0]} is for bigger groups`;
-    const first = numbers[0];
-    const last = numbers[numbers.length - 1];
-    const list = last - first === numbers.length - 1 ? `${first}–${last}` : numbers.join(', ');
-    return `Tables ${list} are for bigger groups`;
+  protected readonly notOffered = computed(() => {
+    const tables = this.tables.value() ?? [];
+    const numbersWith = (status: TableAvailabilityStatus) =>
+      tables
+        .filter((table) => table.status === status)
+        .map((table) => table.number)
+        .sort((a, b) => a - b);
+    const guests = `${this.draft.guests()} ${this.draft.guests() === 1 ? 'guest' : 'guests'}`;
+    const reasons = [
+      describe(numbersWith('TooSmall'), `too small for ${guests}`),
+      describe(numbersWith('TooBig'), 'for bigger groups'),
+      describe(numbersWith('Closed'), 'closed'),
+    ]
+      .filter((reason) => reason !== null)
+      .map((reason, i) => (i === 0 ? reason : reason.toLowerCase()));
+    if (reasons.length === 0) return null;
+    const last = reasons.pop();
+    return reasons.length === 0 ? `${last}.` : `${reasons.join(', ')} and ${last}.`;
   });
 
   protected readonly barText = computed(() => {
@@ -106,7 +119,7 @@ export default class Table {
     if (table.tableId === this.draft.original()?.tableId) {
       return `Table ${table.number} · same table as before`;
     }
-    const window = table.positionY === 0 ? ' · by the window' : '';
+    const window = table.positionY <= 1 ? ' · by the window' : '';
     return `Table ${table.number} · ${table.seats} seats${window}`;
   });
 
@@ -165,4 +178,13 @@ export default class Table {
       this.saving.set(false);
     }
   }
+}
+
+function describe(numbers: number[], what: string): string | null {
+  if (numbers.length === 0) return null;
+  if (numbers.length === 1) return `Table ${numbers[0]} is ${what}`;
+  const first = numbers[0];
+  const last = numbers[numbers.length - 1];
+  const list = last - first === numbers.length - 1 ? `${first}–${last}` : numbers.join(', ');
+  return `Tables ${list} are ${what}`;
 }
