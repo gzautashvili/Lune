@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using LUNE_API.Contracts.Restaurant;
+using LUNE_API.Domain.Entities;
 using LUNE_API.Domain.Results;
 using LUNE_API.Persistence;
 
@@ -19,7 +20,8 @@ public sealed class SettingsService(DataContext db)
         s.MinMinutesAhead,
         s.MaxDaysAhead,
         s.MaxGuests,
-        s.ChangeDeadlineHours
+        s.ChangeDeadlineHours,
+        Booking.ReviewWindowDays
     )).SingleAsync(ct);
 
     public async Task<Result> UpdateSettingsAsync(UpdateSettingsRequest req, CancellationToken ct)

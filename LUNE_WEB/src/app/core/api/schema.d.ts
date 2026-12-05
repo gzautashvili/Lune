@@ -329,13 +329,14 @@ export interface paths {
          * @description **Access:** Public, no token needed.
          *     **Rate limit:** 120 (read) requests per minute per user, or per IP without a token.
          *
-         *     Returns the start times that still have a free table the party can book, with how many such tables are free. Step 1 of booking: pick a time, then the table with GET /api/bookings/tables. 400 when the date is in the past or too far ahead, or the party is too large.
+         *     Returns the start times that still have a free table the party can book, with how many such tables are free. Step 1 of booking: pick a time, then the table with GET /api/bookings/tables. When changing a booking, send its id as exceptBookingId so the booking doesn't block its own table. 400 when the date is in the past or too far ahead, or the party is too large.
          */
         get: {
             parameters: {
                 query?: {
                     Date?: string;
                     Guests?: number;
+                    ExceptBookingId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -401,13 +402,14 @@ export interface paths {
          * @description **Access:** Public, no token needed.
          *     **Rate limit:** 120 (read) requests per minute per user, or per IP without a token.
          *
-         *     Returns every table with its number, seats, position on the floor plan (PositionX, PositionY: grid cells) and isFree. A table is free when it is in use, fits the party (at least as many seats as guests and at most 2 empty seats) and has no booking that overlaps the booking duration. Step 2 of booking: the guest picks a free table and books it. 400 when the time breaks a booking rule.
+         *     Returns every table with its number, seats, position on the floor plan (PositionX, PositionY: grid cells) and status: Closed (not in use), TooSmall (fewer seats than guests), TooBig (more than 2 empty seats), Booked (a booking overlaps the booking duration), Yours (the table of the booking sent as exceptBookingId, free for it) or Free. Step 2 of booking: the guest picks a Free table (or keeps Yours when changing) and books it. 400 when the time breaks a booking rule.
          */
         get: {
             parameters: {
                 query?: {
                     StartsAt?: string;
                     Guests?: number;
+                    ExceptBookingId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3272,6 +3274,8 @@ export interface components {
             endsAt: string;
             /** Format: int32 */
             guests: number;
+            /** Format: uuid */
+            tableId: string;
             /** Format: int32 */
             tableNumber: number;
             status: components["schemas"]["BookingStatus"];
@@ -3283,6 +3287,8 @@ export interface components {
             guestEmail: null | string;
             /** Format: date-time */
             cancelledAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
         };
         /** @enum {unknown} */
         BookingSource: "Online" | "WalkIn";
@@ -3431,6 +3437,8 @@ export interface components {
             maxGuests: number;
             /** Format: int32 */
             changeDeadlineHours: number;
+            /** Format: int32 */
+            reviewWindowDays: number;
         };
         StaffResponse: {
             /** Format: uuid */
@@ -3451,8 +3459,10 @@ export interface components {
             positionX: number;
             /** Format: int32 */
             positionY: number;
-            isFree: boolean;
+            status: components["schemas"]["TableAvailabilityStatus"];
         };
+        /** @enum {unknown} */
+        TableAvailabilityStatus: "Free" | "Yours" | "Booked" | "TooSmall" | "TooBig" | "Closed";
         TableRequest: {
             /** Format: int32 */
             number: number;

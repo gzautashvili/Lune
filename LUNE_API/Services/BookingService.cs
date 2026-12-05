@@ -37,7 +37,7 @@ public sealed class BookingService(DataContext db)
         var dayEnd = settings.GetEndsAt(startTimes[^1]);
 
         var bookings = await db.Bookings
-            .Where(b => tableIds.Contains(b.TableId))
+            .Where(b => tableIds.Contains(b.TableId) && b.Id != req.ExceptBookingId)
             .Where(b => b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Seated)
             .Where(b => b.StartsAt < dayEnd && b.EndsAt > dayStart)
             .Select(b => new { b.TableId, b.StartsAt, b.EndsAt })
@@ -72,17 +72,37 @@ public sealed class BookingService(DataContext db)
         var endsAt = settings.GetEndsAt(req.StartsAt);
         var maxSeats = req.Guests + Table.MaxEmptySeats;
 
-        return await db.Tables
+        var tables = await db.Tables
             .OrderBy(t => t.Number)
-            .Select(t => new TableAvailability(
+            .Select(t => new
+            {
                 t.Id,
                 t.Number,
                 t.Seats,
                 t.PositionX,
                 t.PositionY,
-                t.IsActive && t.Seats >= req.Guests && t.Seats <= maxSeats &&
-                !t.Bookings.Where(b => b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Seated).Any(b => b.StartsAt < endsAt && b.EndsAt > req.StartsAt)
-            )).ToListAsync(ct);
+                t.IsActive,
+                IsBooked = t.Bookings
+                    .Where(b => b.Id != req.ExceptBookingId)
+                    .Where(b => b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Seated)
+                    .Any(b => b.StartsAt < endsAt && b.EndsAt > req.StartsAt),
+                IsYours = t.Bookings.Any(b => b.Id == req.ExceptBookingId)
+            })
+            .ToListAsync(ct);
+
+        return tables.Select(t => new TableAvailability(
+            t.Id,
+            t.Number,
+            t.Seats,
+            t.PositionX,
+            t.PositionY,
+            !t.IsActive ? TableAvailabilityStatus.Closed
+            : t.Seats < req.Guests ? TableAvailabilityStatus.TooSmall
+            : t.Seats > maxSeats ? TableAvailabilityStatus.TooBig
+            : t.IsBooked ? TableAvailabilityStatus.Booked
+            : t.IsYours ? TableAvailabilityStatus.Yours
+            : TableAvailabilityStatus.Free
+        )).ToList();
     }
 
     public async Task<Result<BookingCreatedResponse>> CreateAsync(CreateBookingRequest req, CancellationToken ct)
@@ -310,6 +330,7 @@ public sealed class BookingService(DataContext db)
         b.StartsAt,
         b.EndsAt,
         b.Guests,
+        b.TableId,
         b.Table.Number,
         b.Status,
         b.Source,
@@ -318,6 +339,7 @@ public sealed class BookingService(DataContext db)
         b.GuestName,
         b.GuestPhone,
         b.GuestEmail,
-        b.CancelledAt
+        b.CancelledAt,
+        b.CreatedAt
     );
 }

@@ -12,5 +12,6 @@ public sealed record SettingsResponse(
     int MinMinutesAhead,
     int MaxDaysAhead,
     int MaxGuests,
-    int ChangeDeadlineHours
+    int ChangeDeadlineHours,
+    int ReviewWindowDays
 );

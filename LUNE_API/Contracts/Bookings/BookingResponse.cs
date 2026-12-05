@@ -8,6 +8,7 @@ public sealed record BookingResponse(
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
     int Guests,
+    Guid TableId,
     int TableNumber,
     BookingStatus Status,
     BookingSource Source,
@@ -16,5 +17,6 @@ public sealed record BookingResponse(
     string GuestName,
     string GuestPhone,
     string? GuestEmail,
-    DateTimeOffset? CancelledAt
+    DateTimeOffset? CancelledAt,
+    DateTimeOffset CreatedAt
 );

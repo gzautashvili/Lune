@@ -19,6 +19,7 @@ export type ReviewPage = Schemas['PagedResponseOfReviewResponse'];
 
 export type AvailabilitySlot = Schemas['AvailabilitySlot'];
 export type TableAvailability = Schemas['TableAvailability'];
+export type TableAvailabilityStatus = Schemas['TableAvailabilityStatus'];
 export type CreateBookingRequest = Schemas['CreateBookingRequest'];
 export type BookingCreatedResponse = Schemas['BookingCreatedResponse'];
 export type BookingResponse = Schemas['BookingResponse'];

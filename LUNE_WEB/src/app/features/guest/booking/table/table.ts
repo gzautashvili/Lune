@@ -10,7 +10,7 @@ import { lucideArrowLeft, lucideArrowRight, lucideInfo } from '@ng-icons/lucide'
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCard } from '@spartan-ng/helm/card';
-import { FloorPlan } from '@shared/floor-plan/floor-plan';
+import { FloorPlan, canPickTable } from '@shared/floor-plan/floor-plan';
 import { BookingDraft } from '../booking-draft';
 import { BookingStepper } from '../booking-stepper';
 import { BookingBar, BookingSummary } from '../booking-summary';
@@ -53,7 +53,7 @@ export default class Table {
   });
 
   protected readonly freeCount = computed(
-    () => (this.tables.value() ?? []).filter((table) => table.isFree).length,
+    () => (this.tables.value() ?? []).filter((table) => canPickTable(table)).length,
   );
 
   protected readonly street = computed(
@@ -73,12 +73,13 @@ export default class Table {
       const tables = this.tables.value();
       if (!chosen || !tables) return;
       const current = tables.find((table) => table.tableId === chosen.tableId);
-      if (!current?.isFree) this.draft.table.set(null);
+      if (!current || !canPickTable(current)) this.draft.table.set(null);
     });
   }
 
   protected selectTable(tableId: string | null): void {
-    const table = this.tables.value()?.find((t) => t.tableId === tableId && t.isFree) ?? null;
+    const table =
+      this.tables.value()?.find((t) => t.tableId === tableId && canPickTable(t)) ?? null;
     this.draft.table.set(table);
   }
 

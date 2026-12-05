@@ -1,7 +1,20 @@
 import { Component, computed, input, model } from '@angular/core';
-import type { TableAvailability } from '@core/api/api.types';
+import type { TableAvailability, TableAvailabilityStatus } from '@core/api/api.types';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowRight } from '@ng-icons/lucide';
+
+export function canPickTable(table: TableAvailability): boolean {
+  return table.status === 'Free' || table.status === 'Yours';
+}
+
+const STATUS_LABELS: Record<TableAvailabilityStatus, string> = {
+  Free: 'free',
+  Yours: 'your current table',
+  Booked: 'booked at this time',
+  TooSmall: 'too small for your party',
+  TooBig: 'too big for your party',
+  Closed: 'not in use',
+};
 
 @Component({
   selector: 'app-floor-plan',
@@ -32,7 +45,7 @@ import { lucideArrowRight } from '@ng-icons/lucide';
           [class]="tileClass(table, selected)"
           [style.grid-column]="table.positionX + 1"
           [style.grid-row]="table.positionY + 1"
-          [disabled]="!table.isFree"
+          [disabled]="!canPick(table)"
           [attr.aria-pressed]="selected"
           [attr.aria-label]="tableLabel(table, selected)"
           (click)="selectedId.set(table.tableId)"
@@ -76,13 +89,17 @@ export class FloorPlan {
 
   protected tileClass(table: TableAvailability, selected: boolean): string {
     if (selected) return 'border-2 border-primary bg-primary text-primary-foreground shadow-md';
-    if (table.isFree)
+    if (canPickTable(table))
       return 'border-table-free-border bg-table-free text-primary hover:border-primary';
     return 'border-table-taken bg-table-taken text-muted-foreground';
   }
 
   protected tableLabel(table: TableAvailability, selected: boolean): string {
-    const state = selected ? 'your table' : table.isFree ? 'free' : 'not available';
+    const state = selected ? 'chosen' : STATUS_LABELS[table.status];
     return `Table ${table.number}, ${table.seats} seats, ${state}`;
+  }
+
+  protected canPick(table: TableAvailability): boolean {
+    return canPickTable(table);
   }
 }
