@@ -18,15 +18,7 @@
                 <span class="sr-only">out of 5</span>
               </p>
               <div class="flex flex-col gap-1">
-                <div class="flex gap-1" aria-hidden="true">
-                  @for (filled of averageStars(); track $index) {
-                    <ng-icon
-                      name="lucideStar"
-                      size="16"
-                      [class]="filled ? 'text-brass [&_svg]:fill-current' : 'text-input'"
-                    />
-                  }
-                </div>
+                <app-stars aria-hidden="true" [rating]="summary.averageRating" />
                 <p class="text-sm leading-5 text-muted-foreground">
                   {{ summary.count | plural: 'review' }}
                 </p>

@@ -15,6 +15,7 @@ import {
   lucideLayoutGrid,
   lucideLock,
   lucideLogOut,
+  lucideMessageSquare,
   lucideMoon,
   lucideSettings2,
   lucideUserPlus,
@@ -55,6 +56,7 @@ interface NavLink {
       lucideLayoutGrid,
       lucideLock,
       lucideLogOut,
+      lucideMessageSquare,
       lucideMoon,
       lucideSettings2,
       lucideUserPlus,
@@ -80,6 +82,12 @@ export class StaffLayout {
       managerOnly: true,
     },
     { path: '/staff/manager/staff', label: 'Staff', icon: 'lucideUsers', managerOnly: true },
+    {
+      path: '/staff/manager/reviews',
+      label: 'Reviews',
+      icon: 'lucideMessageSquare',
+      managerOnly: true,
+    },
   ];
 
   protected readonly exactPath: IsActiveMatchOptions = {

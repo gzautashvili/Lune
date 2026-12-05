@@ -1,31 +1,20 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import type { ReviewResponse } from '@core/api/api.types';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideStar } from '@ng-icons/lucide';
 import { HlmCard } from '@spartan-ng/helm/card';
+import { Stars } from '@shared/stars/stars';
 
 @Component({
   selector: 'app-review-card',
-  imports: [DatePipe, NgIcon, HlmCard],
-  providers: [provideIcons({ lucideStar })],
+  imports: [DatePipe, HlmCard, Stars],
   host: { class: 'block' },
   template: `
     <figure hlmCard class="h-full gap-3 p-6">
-      <div
-        class="flex gap-1"
+      <app-stars
         role="img"
+        [rating]="review().rating"
         [attr.aria-label]="'Rated ' + review().rating + ' out of 5'"
-      >
-        @for (filled of stars(); track $index) {
-          <ng-icon
-            name="lucideStar"
-            size="16"
-            aria-hidden="true"
-            [class]="filled ? 'text-brass [&_svg]:fill-current' : 'text-input'"
-          />
-        }
-      </div>
+      />
       <blockquote class="text-base leading-6 text-foreground">{{ review().text }}</blockquote>
       <figcaption class="flex items-center gap-2 text-sm leading-5">
         <span class="font-medium">{{ author() }}</span>
@@ -41,10 +30,6 @@ import { HlmCard } from '@spartan-ng/helm/card';
 })
 export class ReviewCard {
   readonly review = input.required<ReviewResponse>();
-
-  protected readonly stars = computed(() =>
-    Array.from({ length: 5 }, (_, i) => i < this.review().rating),
-  );
 
   protected readonly author = computed(() => {
     const [first, ...rest] = this.review().guestName.trim().split(/\s+/);

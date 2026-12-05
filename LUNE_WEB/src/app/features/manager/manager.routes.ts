@@ -23,6 +23,11 @@ export default [
     loadComponent: () => import('./staff/staff'),
   },
   {
+    path: 'reviews',
+    title: 'Reviews · Lune',
+    loadComponent: () => import('./reviews/reviews'),
+  },
+  {
     path: 'settings',
     title: 'Settings · Lune',
     loadComponent: () => import('./settings/settings'),

@@ -1,0 +1,192 @@
+<div class="flex flex-col gap-6">
+  <header class="flex flex-col gap-1">
+    <h1 class="text-3xl leading-9">Reviews</h1>
+    <p class="text-sm text-muted-foreground">
+      @if (summary.value(); as summary) {
+        {{ summary.count | plural: 'review' }} ·
+      }
+      guests can review a completed visit with their booking code
+    </p>
+  </header>
+
+  @if (summary.value()?.count === 0) {
+    <app-empty-state icon="lucideMessageSquare" heading="No reviews yet">
+      <span description>
+        After a completed visit, guests get an email with a link to review it. Their reviews show up
+        here.
+      </span>
+    </app-empty-state>
+  } @else {
+    <div class="grid grid-cols-[20rem_minmax(0,1fr)] items-start gap-6">
+      <section
+        class="flex flex-col gap-4 rounded-xl border bg-card p-5"
+        aria-labelledby="summary-title"
+      >
+        <h2
+          id="summary-title"
+          class="font-sans text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase"
+        >
+          Average rating
+        </h2>
+        @if (summary.value(); as summary) {
+          <div class="flex items-center gap-3">
+            <p class="font-serif text-5xl leading-12">
+              {{ summary.averageRating | number: '1.1-1' }}
+              <span class="sr-only">out of 5</span>
+            </p>
+            <div class="flex flex-col gap-1">
+              <app-stars aria-hidden="true" [rating]="summary.averageRating" />
+              <p class="text-xs leading-4 text-muted-foreground">
+                from {{ summary.count | plural: 'review' }}
+              </p>
+            </div>
+          </div>
+          <ul class="flex flex-col gap-1" aria-label="Reviews by rating">
+            @for (row of ratingRows(); track row.stars) {
+              <li>
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-sm leading-5 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+                  [class.bg-accent]="rating() === row.stars"
+                  [attr.aria-pressed]="rating() === row.stars"
+                  (click)="rating.set(rating() === row.stars ? 0 : row.stars)"
+                >
+                  <span class="w-7 text-left font-medium" aria-hidden="true"
+                    >{{ row.stars }} ★</span
+                  >
+                  <span class="h-2 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                    <span
+                      class="block h-full rounded-full bg-brass"
+                      [style.width.%]="row.share"
+                    ></span>
+                  </span>
+                  <span class="w-6 text-right text-muted-foreground">
+                    <span class="sr-only">{{ row.stars | plural: 'star' }}:</span>
+                    {{ row.count }}
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+          <p class="text-xs leading-4 text-muted-foreground">
+            Pick a rating to see only those reviews.
+          </p>
+        } @else if (summary.error()) {
+          <p class="text-sm leading-5 text-muted-foreground">The rating couldn’t be loaded.</p>
+        } @else {
+          <div class="h-56 animate-pulse rounded-md bg-muted" aria-hidden="true"></div>
+        }
+      </section>
+
+      <section class="flex min-w-0 flex-col gap-4" aria-labelledby="list-title">
+        <h2 id="list-title" class="sr-only">Reviews</h2>
+
+        <hlm-toggle-group
+          type="single"
+          variant="outline"
+          spacing="2"
+          class="flex w-max"
+          aria-label="Filter by rating"
+          [nullable]="false"
+          [value]="rating()"
+          (valueChange)="selectRating($event)"
+        >
+          <button hlmToggleGroupItem [value]="0">
+            All
+            @if (summary.value(); as summary) {
+              {{ summary.count }}
+            }
+          </button>
+          @for (row of ratingRows(); track row.stars) {
+            <button hlmToggleGroupItem [value]="row.stars">
+              <span aria-hidden="true">{{ row.stars }} ★</span>
+              <span class="sr-only">{{ row.stars | plural: 'star' }}:</span>
+              {{ row.count }}
+            </button>
+          }
+        </hlm-toggle-group>
+
+        @if (listError(); as message) {
+          <div hlmAlert variant="destructive">
+            <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+            <h3 hlmAlertTitle>The reviews couldn’t be loaded</h3>
+            <p hlmAlertDescription>{{ message }}</p>
+          </div>
+          <button hlmBtn variant="outline" class="self-start" (click)="reviews.reload()">
+            Try again
+          </button>
+        } @else if (reviews.value(); as result) {
+          @if (result.items.length) {
+            <ul
+              class="divide-y overflow-hidden rounded-xl border bg-card transition-opacity"
+              [class.opacity-60]="reviews.isLoading()"
+              [attr.aria-busy]="reviews.isLoading()"
+            >
+              @for (review of result.items; track review.id) {
+                <li class="flex flex-col gap-2 px-6 py-4">
+                  <div class="flex items-center gap-3">
+                    <app-stars
+                      role="img"
+                      [rating]="review.rating"
+                      [attr.aria-label]="'Rated ' + review.rating + ' out of 5'"
+                    />
+                    <p class="min-w-0 flex-1 truncate text-sm leading-5 font-medium">
+                      {{ review.guestName }}
+                    </p>
+                    <p class="shrink-0 text-xs leading-4 text-muted-foreground">
+                      Visited
+                      <time [attr.datetime]="review.visitedAt">{{
+                        review.visitedAt | date: 'd MMM' : 'UTC'
+                      }}</time>
+                      · written
+                      <time [attr.datetime]="review.createdAt">{{
+                        review.createdAt | date: 'd MMM' : 'UTC'
+                      }}</time>
+                    </p>
+                  </div>
+                  <p class="text-sm leading-5 whitespace-pre-line">{{ review.text }}</p>
+                </li>
+              }
+            </ul>
+
+            @if (pageCount() > 1) {
+              <nav class="flex items-center gap-2" aria-label="Review pages">
+                <p class="flex-1 text-sm leading-5 text-muted-foreground" aria-live="polite">
+                  Page {{ page() }} of {{ pageCount() }}
+                </p>
+                <button
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  [disabled]="page() === 1"
+                  (click)="page.set(page() - 1)"
+                >
+                  <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+                  Previous
+                </button>
+                <button
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  [disabled]="page() === pageCount()"
+                  (click)="page.set(page() + 1)"
+                >
+                  Next
+                  <ng-icon name="lucideArrowRight" aria-hidden="true" />
+                </button>
+              </nav>
+            }
+          } @else {
+            <p class="rounded-xl border bg-card p-6 text-sm leading-5 text-muted-foreground">
+              No {{ rating() }}-star reviews yet.
+            </p>
+          }
+        } @else {
+          <div class="h-80 animate-pulse rounded-xl bg-muted" aria-hidden="true"></div>
+        }
+      </section>
+    </div>
+  }
+</div>

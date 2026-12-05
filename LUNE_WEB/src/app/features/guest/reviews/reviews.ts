@@ -11,7 +11,6 @@ import {
   lucideArrowRight,
   lucideCircleAlert,
   lucideMessageSquare,
-  lucideStar,
 } from '@ng-icons/lucide';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -20,6 +19,7 @@ import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { PluralPipe, plural } from '@shared/plural';
 import { ReviewCard } from '@shared/review-card/review-card';
+import { Stars } from '@shared/stars/stars';
 import { ReviewForm } from './review-form';
 
 const PAGE_SIZE = 6;
@@ -36,6 +36,7 @@ const RATINGS = [5, 4, 3, 2, 1];
     HlmSheetImports,
     HlmToggleGroupImports,
     ReviewCard,
+    Stars,
     ReviewForm,
     PluralPipe,
   ],
@@ -45,7 +46,6 @@ const RATINGS = [5, 4, 3, 2, 1];
       lucideArrowRight,
       lucideCircleAlert,
       lucideMessageSquare,
-      lucideStar,
     }),
   ],
   templateUrl: './reviews.html',
@@ -85,11 +85,6 @@ export default class Reviews {
   protected readonly pageCount = computed(() => {
     const total = this.reviews.value()?.totalCount ?? 0;
     return Math.max(1, Math.ceil(total / PAGE_SIZE));
-  });
-
-  protected readonly averageStars = computed(() => {
-    const average = this.summary.value()?.averageRating ?? 0;
-    return [1, 2, 3, 4, 5].map((star) => star <= Math.round(average));
   });
 
   protected readonly ratingRows = computed(() => {
