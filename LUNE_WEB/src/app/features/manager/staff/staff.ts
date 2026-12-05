@@ -2,14 +2,14 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import {
   FormField,
+  FormRoot,
   type FieldTree,
-  type ValidationError,
+  type TreeValidationResult,
   email,
   form,
   maxLength,
   minLength,
   required,
-  submit,
 } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCircleAlert, lucideLock, lucideMail, lucideUser } from '@ng-icons/lucide';
@@ -24,7 +24,9 @@ import { PhoneInput } from '@shared/phone-input/phone-input';
 import { validPhone } from '@shared/phone-input/phone';
 import { firstValueFrom } from 'rxjs';
 import type { CreateHostRequest, StaffResponse } from '@core/api/api.types';
-import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { problemMessage, serverErrors, toProblemDetails } from '@core/http/problem-details';
+import { FieldError } from '@shared/field-error/field-error';
+import { initials } from '@shared/initials';
 
 const EMPTY: CreateHostRequest = { fullName: '', email: '', phoneNumber: '', password: '' };
 
@@ -33,6 +35,8 @@ const EMPTY: CreateHostRequest = { fullName: '', email: '', phoneNumber: '', pas
   imports: [
     PhoneInput,
     FormField,
+    FormRoot,
+    FieldError,
     NgIcon,
     HlmAlertImports,
     HlmAvatarImports,
@@ -58,72 +62,50 @@ export default class Staff {
   });
 
   private readonly model = signal<CreateHostRequest>({ ...EMPTY });
-  protected readonly hostForm = form(this.model, (path) => {
-    required(path.fullName, { message: 'Enter the full name.' });
-    maxLength(path.fullName, 100, { message: 'Use at most 100 characters.' });
-    required(path.email, { message: 'Enter an email.' });
-    email(path.email, { message: 'Enter a valid email.' });
-    maxLength(path.email, 256, { message: 'Use at most 256 characters.' });
-    required(path.phoneNumber, { message: 'Enter a phone number.' });
-    validPhone(path.phoneNumber);
-    required(path.password, { message: 'Enter a password.' });
-    minLength(path.password, 8, { message: 'Use at least 8 characters.' });
-    maxLength(path.password, 100, { message: 'Use at most 100 characters.' });
-  });
+  protected readonly hostForm = form(
+    this.model,
+    (path) => {
+      required(path.fullName, { message: 'Enter the full name.' });
+      maxLength(path.fullName, 100, { message: 'Use at most 100 characters.' });
+      required(path.email, { message: 'Enter an email.' });
+      email(path.email, { message: 'Enter a valid email.' });
+      maxLength(path.email, 256, { message: 'Use at most 256 characters.' });
+      required(path.phoneNumber, { message: 'Enter a phone number.' });
+      validPhone(path.phoneNumber);
+      required(path.password, { message: 'Enter a password.' });
+      minLength(path.password, 8, { message: 'Use at least 8 characters.' });
+      maxLength(path.password, 100, { message: 'Use at most 100 characters.' });
+    },
+    { submission: { action: (f) => this.create(f), onInvalid: () => this.problem.set(null) } },
+  );
 
   protected readonly problem = signal<string | null>(null);
 
-  protected initials(name: string): string {
-    return name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0].toUpperCase())
-      .join('');
-  }
+  protected readonly initials = initials;
 
-  protected async create(event: Event): Promise<void> {
-    event.preventDefault();
+  private async create(f: FieldTree<CreateHostRequest>): Promise<TreeValidationResult> {
     this.problem.set(null);
-    await submit(this.hostForm, async (f) => {
-      const value = f().value();
-      const request: CreateHostRequest = {
-        fullName: value.fullName.trim(),
-        email: value.email.trim(),
-        phoneNumber: value.phoneNumber.trim(),
-        password: value.password,
-      };
-      try {
-        await firstValueFrom(this.http.post('/api/staff', request));
-        toast.success(`${request.fullName} can now log in as a host.`);
-        this.hostForm().reset({ ...EMPTY });
-        this.staff.reload();
-        return undefined;
-      } catch (e) {
-        const problem = toProblemDetails(e);
-        if (problem.status === 409) {
-          return {
-            kind: 'server',
-            message: problemMessage(problem),
-            fieldTree: this.hostForm.email,
-          };
-        }
-        const errors = this.fieldErrors(problem.errors ?? {});
-        if (!errors.length) this.problem.set(problemMessage(problem));
-        return errors;
+    const value = f().value();
+    const request: CreateHostRequest = {
+      fullName: value.fullName.trim(),
+      email: value.email.trim(),
+      phoneNumber: value.phoneNumber.trim(),
+      password: value.password,
+    };
+    try {
+      await firstValueFrom(this.http.post('/api/staff', request));
+      toast.success(`${request.fullName} can now log in as a host.`);
+      f().reset({ ...EMPTY });
+      this.staff.reload();
+      return undefined;
+    } catch (e) {
+      const problem = toProblemDetails(e);
+      if (problem.status === 409) {
+        return { kind: 'server', message: problemMessage(problem), fieldTree: f.email };
       }
-    });
-  }
-
-  private fieldErrors(errors: Record<string, string[]>): ValidationError.WithOptionalFieldTree[] {
-    const result: ValidationError.WithOptionalFieldTree[] = [];
-    for (const [key, messages] of Object.entries(errors)) {
-      const name = (key.charAt(0).toLowerCase() + key.slice(1)) as keyof CreateHostRequest;
-      const fieldTree = this.hostForm[name] as FieldTree<unknown> | undefined;
-      if (fieldTree) {
-        for (const message of messages) result.push({ kind: 'server', message, fieldTree });
-      }
+      const { errors, message } = serverErrors(f, problem);
+      this.problem.set(message);
+      return errors;
     }
-    return result;
   }
 }

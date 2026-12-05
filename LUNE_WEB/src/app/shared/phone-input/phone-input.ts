@@ -107,7 +107,6 @@ export class PhoneInput implements FormValueControl<string> {
 
   readonly inputId = input.required<string>();
   readonly describedBy = input<string | null>(null);
-  readonly defaultCountry = input<CountryCode>(DEFAULT_COUNTRY);
 
   protected readonly countries = PHONE_COUNTRIES;
   protected readonly countryLabel = (code: CountryCode): string => {
@@ -126,7 +125,6 @@ export class PhoneInput implements FormValueControl<string> {
   constructor() {
     effect(() => {
       const value = this.value();
-      const fallback = this.defaultCountry();
       untracked(() => {
         if (value === this.emitted) return;
         const parsed = value ? parsePhoneNumberFromString(value) : undefined;
@@ -134,7 +132,7 @@ export class PhoneInput implements FormValueControl<string> {
           this.country.set(parsed.country);
           this.display.set(formatNational(parsed.country, parsed.nationalNumber));
         } else {
-          if (!value) this.country.set(fallback);
+          if (!value) this.country.set(DEFAULT_COUNTRY);
           this.display.set(value);
         }
         this.emitted = value;

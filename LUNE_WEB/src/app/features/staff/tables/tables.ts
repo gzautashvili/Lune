@@ -1,17 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideInfo } from '@ng-icons/lucide';
+import { lucideInfo } from '@ng-icons/lucide';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
-import { FloorPlan, type FloorPlanSpot } from '@shared/floor-plan/floor-plan';
+import { hhmm } from '@core/time/utc';
+import type { FloorPlanSpot } from '@shared/floor-plan/floor-plan';
 import { RoomLegend } from '../room-legend';
-import { RoomNow, type TableNow, hhmm } from '../room-now';
+import { RoomNow, type TableNow, spotBase } from '../room-now';
+import { RoomPanel } from '../room-panel';
 import { TableDetails } from './table-details';
 
 @Component({
   selector: 'app-tables',
-  imports: [DatePipe, NgIcon, HlmAlertImports, FloorPlan, RoomLegend, TableDetails],
-  providers: [RoomNow, provideIcons({ lucideCircleAlert, lucideInfo })],
+  imports: [DatePipe, NgIcon, HlmAlertImports, RoomLegend, RoomPanel, TableDetails],
+  providers: [RoomNow, provideIcons({ lucideInfo })],
   templateUrl: './tables.html',
 })
 export default class Tables {
@@ -22,7 +24,7 @@ export default class Tables {
     () => this.room.rows().find((row) => row.table.id === this.selectedId()) ?? null,
   );
 
-  protected readonly spots = computed(() => this.room.rows().map((row) => toSpot(row)));
+  protected readonly spots = computed(() => this.room.rows().map(toSpot));
 
   protected readonly summary = computed(() => {
     const rows = this.room.rows().filter((row) => row.table.isActive);
@@ -33,14 +35,7 @@ export default class Tables {
 }
 
 function toSpot({ table, seated, upcoming, next }: TableNow): FloorPlanSpot {
-  const base = {
-    tableId: table.id,
-    number: table.number,
-    seats: table.seats,
-    positionX: table.positionX,
-    positionY: table.positionY,
-    pickable: true,
-  };
+  const base = { ...spotBase(table), pickable: true };
   if (!table.isActive) {
     return {
       ...base,

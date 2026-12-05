@@ -1,33 +1,11 @@
 <div class="page-container flex flex-col gap-6 pt-6 lg:gap-8 lg:py-12">
-  <div class="flex flex-col gap-1 lg:gap-8">
-    @if (draft.original(); as original) {
-      <a
-        hlmBtn
-        variant="link"
-        class="hidden self-start lg:inline-flex"
-        [routerLink]="draft.basePath()"
-      >
-        <ng-icon name="lucideArrowLeft" aria-hidden="true" />
-        Date &amp; time
-      </a>
-    } @else {
-      <app-booking-stepper [step]="2" />
-    }
-    <div class="flex flex-col gap-1 lg:gap-2">
-      @if (draft.original(); as original) {
-        <app-change-eyebrow [code]="original.code" [step]="2" />
-      }
-      <h1 class="text-3xl leading-9 lg:text-[2.5rem] lg:leading-12 lg:tracking-[-0.5px]">
-        Choose your table
-      </h1>
-      <p class="text-sm leading-5 text-muted-foreground lg:text-base lg:leading-6">
-        <span class="lg:hidden">{{ draft.day() | date: 'EEE, d MMM' : 'UTC' }}</span>
-        <span class="hidden lg:inline">{{ draft.day() | date: 'EEEE, d MMMM' : 'UTC' }}</span>
-        · {{ draft.startsAt() | date: 'HH:mm' : 'UTC' }} · {{ draft.guests() }}
-        {{ draft.guests() === 1 ? 'guest' : 'guests' }}
-      </p>
-    </div>
-  </div>
+  <app-booking-header [step]="2" heading="Choose your table">
+    <p class="text-sm leading-5 text-muted-foreground lg:text-base lg:leading-6">
+      <span class="lg:hidden">{{ draft.day() | date: 'EEE, d MMM' : 'UTC' }}</span>
+      <span class="hidden lg:inline">{{ draft.day() | date: 'EEEE, d MMMM' : 'UTC' }}</span>
+      · {{ draft.startsAt() | date: 'HH:mm' : 'UTC' }} · {{ draft.guests() | plural: 'guest' }}
+    </p>
+  </app-booking-header>
 
   <div class="grid items-start gap-6 lg:grid-cols-12">
     <section
@@ -43,7 +21,7 @@
       @if (errorMessage(); as message) {
         <div hlmAlert variant="destructive">
           <ng-icon name="lucideInfo" aria-hidden="true" />
-          <h3 hlmAlertTitle class="font-sans">The tables couldn’t be loaded</h3>
+          <h3 hlmAlertTitle>The tables couldn’t be loaded</h3>
           <p hlmAlertDescription>{{ message }}</p>
         </div>
         <div class="flex gap-3">
@@ -55,7 +33,7 @@
           class="transition-opacity"
           [class.opacity-60]="tables.isLoading()"
           [tables]="spots()"
-          [street]="street()"
+          [street]="restaurant.street()"
           [selectedId]="draft.table()?.tableId ?? null"
           (selectedIdChange)="selectTable($event)"
           ariaLabel="Tables in the dining room"
@@ -64,7 +42,7 @@
         @if (freeCount() === 0) {
           <div hlmAlert>
             <ng-icon name="lucideInfo" aria-hidden="true" />
-            <h3 hlmAlertTitle class="font-sans">No table is free at this time any more</h3>
+            <h3 hlmAlertTitle>No table is free at this time any more</h3>
             <p hlmAlertDescription>
               <a [routerLink]="draft.basePath()" class="underline underline-offset-2"
                 >Pick another time</a
@@ -74,7 +52,7 @@
         } @else if (notOffered(); as reason) {
           <div hlmAlert class="hidden lg:grid">
             <ng-icon name="lucideInfo" aria-hidden="true" />
-            <h3 hlmAlertTitle class="font-sans">Why some tables are not offered</h3>
+            <h3 hlmAlertTitle>Why some tables are not offered</h3>
             <p hlmAlertDescription>{{ reason }}</p>
           </div>
         }
@@ -85,7 +63,7 @@
       @if (saveProblem(); as problem) {
         <div hlmAlert variant="destructive" role="alert">
           <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-          <h3 hlmAlertTitle class="font-sans">The booking couldn’t be changed</h3>
+          <h3 hlmAlertTitle>The booking couldn’t be changed</h3>
           <p hlmAlertDescription>{{ problemMessage(problem) }}</p>
         </div>
       }

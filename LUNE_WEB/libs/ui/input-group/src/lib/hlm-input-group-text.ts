@@ -9,7 +9,7 @@ export class HlmInputGroupText {
   constructor() {
     classes(
       () =>
-        "text-muted-foreground gap-2 text-sm [&_ng-icon:not([class*='text-'])]:text-[length:--spacing(4)] flex items-center [&_ng-icon]:pointer-events-none",
+        "flex items-center gap-2 text-sm text-muted-foreground [&_ng-icon]:pointer-events-none [&_ng-icon:not([class*='text-'])]:text-[length:--spacing(4)]",
     );
   }
 }

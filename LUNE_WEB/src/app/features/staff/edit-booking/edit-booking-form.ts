@@ -16,10 +16,11 @@ import type {
   TableAvailability,
   UpdateBookingRequest,
 } from '@core/api/api.types';
-import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { firstProblemMessage, toProblemDetails } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { addDays, addMinutes, dayStart, hhmm, toUtcIso, utcDate } from '@core/time/utc';
+import { canPickTable } from '@shared/floor-plan/floor-plan';
+import { PluralPipe } from '@shared/plural';
 
 @Component({
   selector: 'app-edit-booking-form',
@@ -31,6 +32,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
     HlmDialogImports,
     HlmLabel,
     HlmSelectImports,
+    PluralPipe,
   ],
   providers: [provideIcons({ lucideCalendar, lucideCircleAlert, lucideX })],
   templateUrl: './edit-booking-form.html',
@@ -40,19 +42,15 @@ export class EditBookingForm {
   private readonly restaurant = inject(RestaurantService);
 
   readonly booking = input.required<BookingResponse>();
-  readonly done = output<boolean>();
+  readonly done = output();
 
-  protected readonly today = new Date().toISOString().slice(0, 10);
+  protected readonly today = utcDate(new Date());
   protected readonly bookedToday = computed(
     () => this.booking().startsAt.slice(0, 10) === this.today,
   );
   protected readonly lastDate = computed(() => {
     const maxDays = this.restaurant.settings.value()?.maxDaysAhead;
-    return maxDays === undefined
-      ? null
-      : new Date(Date.parse(`${this.today}T00:00:00Z`) + maxDays * DAY_MS)
-          .toISOString()
-          .slice(0, 10);
+    return maxDays === undefined ? null : addDays(this.today, maxDays);
   });
   protected readonly partySizes = computed(() => {
     const max = this.restaurant.settings.value()?.maxGuests ?? this.booking().guests;
@@ -60,6 +58,7 @@ export class EditBookingForm {
   });
 
   protected readonly date = linkedSignal(() => this.booking().startsAt.slice(0, 10));
+  protected readonly dateStart = computed(() => dayStart(this.date()));
   protected readonly guests = linkedSignal(() => this.booking().guests);
 
   private readonly slots = httpResource<AvailabilitySlot[]>(() => ({
@@ -82,9 +81,7 @@ export class EditBookingForm {
   protected readonly endsAt = computed(() => {
     const startsAt = this.startsAt();
     const minutes = this.restaurant.settings.value()?.bookingDurationMinutes;
-    return startsAt && minutes
-      ? new Date(Date.parse(startsAt) + minutes * 60_000).toISOString()
-      : null;
+    return startsAt && minutes ? addMinutes(startsAt, minutes) : null;
   });
 
   private readonly tables = httpResource<TableAvailability[]>(() => {
@@ -97,9 +94,7 @@ export class EditBookingForm {
       : undefined;
   });
   protected readonly freeTables = computed(() =>
-    (this.tables.hasValue() ? this.tables.value() : []).filter(
-      (t) => t.status === 'Free' || t.status === 'Yours',
-    ),
+    (this.tables.hasValue() ? this.tables.value() : []).filter(canPickTable),
   );
   protected readonly tableId = linkedSignal<TableAvailability[] | undefined, string | null>({
     source: () => (this.tables.hasValue() ? this.freeTables() : undefined),
@@ -145,8 +140,7 @@ export class EditBookingForm {
     const table = this.freeTables().find((t) => t.tableId === tableId);
     return table ? `Table ${table.number} · ${table.seats} seats` : '';
   };
-  protected readonly timeLabel = (time: string | null): string =>
-    time ? new Date(time).toISOString().slice(11, 16) : '';
+  protected readonly timeLabel = (time: string | null): string => (time ? hhmm(time) : '');
 
   protected pickDate(value: string): void {
     if (value) this.date.set(value);
@@ -165,17 +159,16 @@ export class EditBookingForm {
     this.saving.set(true);
     this.error.set(null);
     const body: UpdateBookingRequest = {
-      startsAt: new Date(startsAt).toISOString().replace('.000Z', 'Z'),
+      startsAt: toUtcIso(startsAt),
       guests: this.guests(),
       tableId,
     };
     try {
       await firstValueFrom(this.http.put(`/api/bookings/${this.booking().id}`, body));
       toast.success(`${this.booking().guestName}’s booking is changed.`);
-      this.done.emit(true);
+      this.done.emit();
     } catch (e) {
-      const problem = toProblemDetails(e);
-      this.error.set(Object.values(problem.errors ?? {}).flat()[0] ?? problemMessage(problem));
+      this.error.set(firstProblemMessage(toProblemDetails(e)));
       this.slots.reload();
       this.tables.reload();
     } finally {

@@ -14,7 +14,7 @@ export class HlmAvatarFallback {
   constructor() {
     classes(
       () =>
-        'bg-muted text-muted-foreground rounded-full flex size-full items-center justify-center text-sm group-data-[size=sm]/avatar:text-xs',
+        'flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs',
     );
   }
 }

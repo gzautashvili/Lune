@@ -1,7 +1,7 @@
 @if (done()) {
   <div hlmAlert class="border-status-completed text-status-completed" role="status">
     <ng-icon name="lucideCircleCheck" aria-hidden="true" />
-    <h3 hlmAlertTitle class="font-sans">Review published</h3>
+    <h3 hlmAlertTitle>Review published</h3>
     <p hlmAlertDescription class="text-pretty text-status-completed">
       Thank you! Your review is now on this page.
     </p>
@@ -11,7 +11,7 @@
     @if (problem(); as problem) {
       <div hlmAlert variant="destructive" role="alert">
         <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-        <h3 hlmAlertTitle class="font-sans">
+        <h3 hlmAlertTitle>
           @if (problem.status === 404) {
             The booking couldn’t be found
           } @else {
@@ -57,11 +57,7 @@
           [formField]="reviewForm.bookingCode"
         />
       </div>
-      @if (reviewForm.bookingCode().touched() && reviewForm.bookingCode().invalid()) {
-        <p class="text-xs leading-4 text-destructive" [id]="id('code-error')">
-          {{ reviewForm.bookingCode().errors()[0].message }}
-        </p>
-      }
+      <app-field-error [field]="reviewForm.bookingCode" [id]="id('code-error')" />
     </div>
 
     <div class="flex flex-col gap-2">
@@ -84,7 +80,7 @@
               [name]="id('rating')"
               [value]="star"
               [checked]="reviewForm.rating().value() === star"
-              [attr.aria-label]="star + (star === 1 ? ' star' : ' stars')"
+              [attr.aria-label]="star | plural: 'star'"
               (change)="setRating(star)"
             />
             <ng-icon
@@ -96,11 +92,7 @@
           </label>
         }
       </div>
-      @if (reviewForm.rating().touched() && reviewForm.rating().invalid()) {
-        <p class="text-xs leading-4 text-destructive" [id]="id('rating-error')">
-          {{ reviewForm.rating().errors()[0].message }}
-        </p>
-      }
+      <app-field-error [field]="reviewForm.rating" [id]="id('rating-error')" />
     </div>
 
     <div class="flex flex-col gap-2">
@@ -115,15 +107,11 @@
         [forceInvalid]="reviewForm.text().touched() && reviewForm.text().invalid()"
         [formField]="reviewForm.text"
       ></textarea>
-      @if (reviewForm.text().touched() && reviewForm.text().invalid()) {
-        <p class="text-xs leading-4 text-destructive" [id]="id('text-hint')">
-          {{ reviewForm.text().errors()[0].message }}
-        </p>
-      } @else {
+      <app-field-error [field]="reviewForm.text" [id]="id('text-hint')">
         <p class="text-xs leading-4 text-muted-foreground" [id]="id('text-hint')">
           {{ textMin }} to {{ textMax }} characters.
         </p>
-      }
+      </app-field-error>
     </div>
 
     <button hlmBtn type="submit" class="w-full" [disabled]="reviewForm().submitting()">

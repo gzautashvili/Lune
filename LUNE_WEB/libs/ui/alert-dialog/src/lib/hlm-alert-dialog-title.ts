@@ -12,7 +12,7 @@ export class HlmAlertDialogTitle {
   constructor() {
     classes(
       () =>
-        'text-lg font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2',
+        'font-serif text-xl leading-7 font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2',
     );
   }
 }

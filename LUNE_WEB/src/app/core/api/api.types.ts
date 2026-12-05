@@ -5,7 +5,6 @@ type Schemas = components['schemas'];
 export type AuthResponse = Schemas['AuthResponse'];
 export type LoginRequest = Schemas['LoginRequest'];
 export type ChangePasswordRequest = Schemas['ChangePasswordRequest'];
-export type UserResponse = Schemas['UserResponse'];
 export type StaffResponse = Schemas['StaffResponse'];
 export type CreateHostRequest = Schemas['CreateHostRequest'];
 
@@ -32,7 +31,6 @@ export type BookingCreatedResponse = Schemas['BookingCreatedResponse'];
 export type BookingResponse = Schemas['BookingResponse'];
 export type Occasion = Schemas['Occasion'];
 export type BookingStatus = Schemas['BookingStatus'];
-export type BookingSource = Schemas['BookingSource'];
 export type CreateWalkInRequest = Schemas['CreateWalkInRequest'];
 
 export type TableResponse = Schemas['TableResponse'];

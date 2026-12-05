@@ -2,15 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import {
   FormField,
+  FormRoot,
   type FieldTree,
-  type ValidationError,
+  type TreeValidationResult,
   email,
   form,
   max,
   maxLength,
   min,
   required,
-  submit,
 } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -34,7 +34,9 @@ import { PhoneInput } from '@shared/phone-input/phone-input';
 import { validPhone } from '@shared/phone-input/phone';
 import { firstValueFrom } from 'rxjs';
 import type { SettingsResponse, UpdateSettingsRequest } from '@core/api/api.types';
-import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { serverErrors, toProblemDetails } from '@core/http/problem-details';
+import { FieldError } from '@shared/field-error/field-error';
+import { plural } from '@shared/plural';
 import { RestaurantService, formatDuration } from '@core/restaurant/restaurant.service';
 
 interface SettingsModel {
@@ -85,6 +87,8 @@ const EMPTY: SettingsModel = {
   imports: [
     PhoneInput,
     FormField,
+    FormRoot,
+    FieldError,
     NgIcon,
     HlmAlertImports,
     HlmButton,
@@ -118,22 +122,26 @@ export default class Settings {
     return settings ? toModel(settings) : { ...EMPTY };
   });
 
-  protected readonly settingsForm = form(this.model, (path) => {
-    required(path.name, { message: 'Enter the restaurant’s name.' });
-    maxLength(path.name, 100, { message: 'Use at most 100 characters.' });
-    required(path.address, { message: 'Enter the address.' });
-    maxLength(path.address, 300, { message: 'Use at most 300 characters.' });
-    required(path.phone, { message: 'Enter a phone number.' });
-    validPhone(path.phone);
-    required(path.email, { message: 'Enter an email.' });
-    email(path.email, { message: 'Enter a valid email.' });
-    maxLength(path.email, 256, { message: 'Use at most 256 characters.' });
-    for (const field of POLICY_FIELDS) {
-      required(path[field.key], { message: 'Enter a number.' });
-      min(path[field.key], field.min, { message: `Use ${field.min} or more.` });
-      max(path[field.key], field.max, { message: `Use ${field.max} or less.` });
-    }
-  });
+  protected readonly settingsForm = form(
+    this.model,
+    (path) => {
+      required(path.name, { message: 'Enter the restaurant’s name.' });
+      maxLength(path.name, 100, { message: 'Use at most 100 characters.' });
+      required(path.address, { message: 'Enter the address.' });
+      maxLength(path.address, 300, { message: 'Use at most 300 characters.' });
+      required(path.phone, { message: 'Enter a phone number.' });
+      validPhone(path.phone);
+      required(path.email, { message: 'Enter an email.' });
+      email(path.email, { message: 'Enter a valid email.' });
+      maxLength(path.email, 256, { message: 'Use at most 256 characters.' });
+      for (const field of POLICY_FIELDS) {
+        required(path[field.key], { message: 'Enter a number.' });
+        min(path[field.key], field.min, { message: `Use ${field.min} or more.` });
+        max(path[field.key], field.max, { message: `Use ${field.max} or less.` });
+      }
+    },
+    { submission: { action: (f) => this.save(f), onInvalid: () => this.problem.set(null) } },
+  );
 
   protected readonly problem = signal<string | null>(null);
 
@@ -153,6 +161,16 @@ export default class Settings {
     return `Must fall on the booking interval (12:00 or ${second})`;
   });
 
+  protected readonly timeFields = computed(() => [
+    { key: 'opensAt' as const, label: 'Opens at', id: 'settings-opens', hint: this.opensHint() },
+    {
+      key: 'closesAt' as const,
+      label: 'Closes at',
+      id: 'settings-closes',
+      hint: 'Leaves room for one booking',
+    },
+  ]);
+
   protected readonly preview = computed(() => {
     const m = this.model();
     const opens = toMinutes(m.opensAt);
@@ -161,19 +179,28 @@ export default class Settings {
     const room = closes - (m.bookingDurationMinutes || 0) - opens;
     const lastStart = opens + Math.floor(room / step) * step;
     const guests = m.maxGuests === 1 ? '1 guest' : `1 – ${m.maxGuests} guests`;
-    return {
-      hours: `Open every day ${m.opensAt} – ${m.closesAt}`,
-      tables:
-        lastStart >= opens
-          ? `Tables every ${m.bookingIntervalMinutes} min, ${m.opensAt} – ${toHhmm(lastStart)}`
-          : 'No booking fits in the opening hours',
-      guests: `${guests}, ${formatDuration(m.bookingDurationMinutes || 0)} per table`,
-      ahead: aheadText(m.minMinutesAhead, m.maxDaysAhead),
-      change:
-        m.changeDeadlineHours > 0
-          ? `Change or cancel up to ${m.changeDeadlineHours} h before`
-          : 'Change or cancel any time before',
-    };
+    return [
+      { icon: 'lucideClock', text: `Open every day ${m.opensAt} – ${m.closesAt}` },
+      {
+        icon: 'lucideCalendar',
+        text:
+          lastStart >= opens
+            ? `Tables every ${m.bookingIntervalMinutes} min, ${m.opensAt} – ${toHhmm(lastStart)}`
+            : 'No booking fits in the opening hours',
+      },
+      {
+        icon: 'lucideUsers',
+        text: `${guests}, ${formatDuration(m.bookingDurationMinutes || 0)} per table`,
+      },
+      { icon: 'lucideInfo', text: aheadText(m.minMinutesAhead, m.maxDaysAhead) },
+      {
+        icon: 'lucidePencil',
+        text:
+          m.changeDeadlineHours > 0
+            ? `Change or cancel up to ${m.changeDeadlineHours} h before`
+            : 'Change or cancel any time before',
+      },
+    ];
   });
 
   protected readonly canSave = computed(
@@ -189,47 +216,29 @@ export default class Settings {
     this.settingsForm[key]().markAsDirty();
   }
 
-  protected async save(event: Event): Promise<void> {
-    event.preventDefault();
+  private async save(f: FieldTree<SettingsModel>): Promise<TreeValidationResult> {
     this.problem.set(null);
-    await submit(this.settingsForm, async (f) => {
-      const m = f().value();
-      const request: UpdateSettingsRequest = {
-        ...m,
-        name: m.name.trim(),
-        address: m.address.trim(),
-        phone: m.phone.trim(),
-        email: m.email.trim(),
-        opensAt: `${m.opensAt}:00`,
-        closesAt: `${m.closesAt}:00`,
-      };
-      try {
-        await firstValueFrom(this.http.put('/api/manager/settings', request));
-        toast.success('Settings are saved.');
-        this.restaurant.settings.reload();
-        return undefined;
-      } catch (e) {
-        const problem = toProblemDetails(e);
-        const errors = this.fieldErrors(problem.errors ?? {});
-        if (!errors.length) this.problem.set(problemMessage(problem));
-        return errors;
-      }
-    });
-  }
-
-  private fieldErrors(errors: Record<string, string[]>): ValidationError.WithOptionalFieldTree[] {
-    const result: ValidationError.WithOptionalFieldTree[] = [];
-    const unmatched: string[] = [];
-    for (const [key, messages] of Object.entries(errors)) {
-      const name = (key.charAt(0).toLowerCase() + key.slice(1)) as keyof SettingsModel;
-      const fieldTree = this.settingsForm[name] as FieldTree<unknown> | undefined;
-      for (const message of messages) {
-        if (fieldTree) result.push({ kind: 'server', message, fieldTree });
-        else unmatched.push(message);
-      }
+    const m = f().value();
+    const request: UpdateSettingsRequest = {
+      ...m,
+      name: m.name.trim(),
+      address: m.address.trim(),
+      phone: m.phone.trim(),
+      email: m.email.trim(),
+      opensAt: `${m.opensAt}:00`,
+      closesAt: `${m.closesAt}:00`,
+    };
+    try {
+      await firstValueFrom(this.http.put('/api/manager/settings', request));
+      toast.success('Settings are saved.');
+      f().reset(m);
+      this.restaurant.settings.reload();
+      return undefined;
+    } catch (e) {
+      const { errors, message } = serverErrors(f, toProblemDetails(e));
+      this.problem.set(message);
+      return errors;
     }
-    if (unmatched.length) this.problem.set(unmatched.join(' '));
-    return result;
   }
 }
 
@@ -262,11 +271,8 @@ function toHhmm(minutes: number): string {
 }
 
 function aheadText(minMinutes: number, maxDays: number): string {
-  const days = maxDays === 1 ? '1 day' : `${maxDays} days`;
+  const days = plural(maxDays, 'day');
   if (!minMinutes) return `Book up to ${days} ahead`;
-  const from =
-    minMinutes % 60 === 0
-      ? `${minMinutes / 60} ${minMinutes === 60 ? 'hour' : 'hours'}`
-      : `${minMinutes} min`;
+  const from = minMinutes % 60 === 0 ? plural(minMinutes / 60, 'hour') : `${minMinutes} min`;
   return `Book ${from} to ${days} ahead`;
 }

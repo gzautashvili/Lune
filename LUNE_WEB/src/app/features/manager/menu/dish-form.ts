@@ -15,14 +15,14 @@ import {
 } from '@angular/core';
 import {
   FormField,
+  FormRoot,
   type FieldTree,
-  type ValidationError,
+  type TreeValidationResult,
   form,
   maxLength,
   min,
   pattern,
   required,
-  submit,
   validate,
 } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -49,7 +49,10 @@ import type {
   ProductRequest,
   ProductResponse,
 } from '@core/api/api.types';
-import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { problemMessage, serverErrors, toProblemDetails } from '@core/http/problem-details';
+import { FieldError } from '@shared/field-error/field-error';
+
+const IMAGE_URL = /^https?:\/\/\S+$/;
 
 interface DishModel {
   name: string;
@@ -94,6 +97,8 @@ function toModel(dish: ProductResponse | null, categoryId: string): DishModel {
   imports: [
     NgOptimizedImage,
     FormField,
+    FormRoot,
+    FieldError,
     NgIcon,
     HlmAlertImports,
     HlmButton,
@@ -117,7 +122,7 @@ export class DishForm {
   readonly categories = input.required<CategoryResponse[]>();
   readonly allergens = input.required<AllergenResponse[]>();
   readonly preferredCategoryId = input<string | null>(null);
-  readonly saved = output<string>();
+  readonly saved = output();
   readonly cancelled = output();
 
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
@@ -137,41 +142,50 @@ export class DishForm {
     computation: () => false,
   });
 
-  protected readonly dishForm = form(this.model, (path) => {
-    required(path.name, { message: 'Enter the dish’s name.' });
-    maxLength(path.name, 150, { message: 'Use at most 150 characters.' });
-    validate(path.price, ({ value }) =>
-      Number.isFinite(value()) ? undefined : { kind: 'required', message: 'Enter a price.' },
-    );
-    min(path.price, 0.01, { message: 'The price must be more than 0.' });
-    required(path.categoryId, { message: 'Choose a category.' });
-    required(path.description, { message: 'Enter a description.' });
-    maxLength(path.description, 1000, { message: 'Use at most 1000 characters.' });
-    required(path.imageUrl, { message: 'Enter an image URL.' });
-    pattern(path.imageUrl, /^https?:\/\/\S+$/, {
-      message: 'Use a full http or https link.',
-    });
-    maxLength(path.imageUrl, 500, { message: 'Use at most 500 characters.' });
-    validate(path.imageUrl, () =>
-      this.imageFailed()
-        ? {
-            kind: 'image',
-            message:
-              'This link doesn’t open an image. Use a direct image link (ends in .jpg, .png or .webp).',
-          }
-        : undefined,
-    );
-  });
+  protected readonly dishForm = form(
+    this.model,
+    (path) => {
+      required(path.name, { message: 'Enter the dish’s name.' });
+      maxLength(path.name, 150, { message: 'Use at most 150 characters.' });
+      validate(path.price, ({ value }) =>
+        Number.isFinite(value()) ? undefined : { kind: 'required', message: 'Enter a price.' },
+      );
+      min(path.price, 0.01, { message: 'The price must be more than 0.' });
+      required(path.categoryId, { message: 'Choose a category.' });
+      required(path.description, { message: 'Enter a description.' });
+      maxLength(path.description, 1000, { message: 'Use at most 1000 characters.' });
+      required(path.imageUrl, { message: 'Enter an image URL.' });
+      pattern(path.imageUrl, IMAGE_URL, { message: 'Use a full http or https link.' });
+      maxLength(path.imageUrl, 500, { message: 'Use at most 500 characters.' });
+      validate(path.imageUrl, () =>
+        this.imageFailed()
+          ? {
+              kind: 'image',
+              message:
+                'This link doesn’t open an image. Use a direct image link (ends in .jpg, .png or .webp).',
+            }
+          : undefined,
+      );
+    },
+    { submission: { action: (f) => this.save(f), onInvalid: () => this.problem.set(null) } },
+  );
 
   protected readonly problem = signal<string | null>(null);
   protected readonly showImage = computed(
-    () => /^https?:\/\/\S+$/.test(this.model().imageUrl) && !this.imageFailed(),
+    () => IMAGE_URL.test(this.model().imageUrl) && !this.imageFailed(),
   );
 
   protected readonly categoryLabel = (id: string | null): string =>
     this.categories().find((c) => c.id === id)?.name ?? '';
 
   constructor() {
+    effect(() => {
+      this.dishId();
+      untracked(() => {
+        this.problem.set(null);
+        this.dishForm().reset();
+      });
+    });
     effect(() => {
       const available = this.dish()?.isAvailable;
       if (available === undefined) return;
@@ -219,69 +233,45 @@ export class DishForm {
     this.cancelled.emit();
   }
 
-  protected async save(event: Event): Promise<void> {
-    event.preventDefault();
+  private async save(f: FieldTree<DishModel>): Promise<TreeValidationResult> {
     this.problem.set(null);
-    await submit(this.dishForm, async (f) => {
-      const m = f().value();
-      const dish = this.dish();
-      const request: ProductRequest = {
-        name: m.name.trim(),
-        description: m.description.trim(),
-        price: m.price,
-        imageUrl: m.imageUrl.trim(),
-        categoryId: m.categoryId,
-        isVegetarian: m.isVegetarian,
-        isVegan: m.isVegan,
-        allergenIds: m.allergenIds,
-      };
-      try {
-        let id = dish?.id;
-        if (id) {
-          await firstValueFrom(this.http.put(`/api/products/${id}`, request));
-        } else {
-          id = await firstValueFrom(this.http.post<string>('/api/products', request));
-        }
-        const availabilityChanged = dish
-          ? this.dishForm.isAvailable().dirty() && m.isAvailable !== dish.isAvailable
-          : !m.isAvailable;
-        if (availabilityChanged) {
+    const m = f().value();
+    const dish = this.dish();
+    const request: ProductRequest = {
+      name: m.name.trim(),
+      description: m.description.trim(),
+      price: m.price,
+      imageUrl: m.imageUrl.trim(),
+      categoryId: m.categoryId,
+      isVegetarian: m.isVegetarian,
+      isVegan: m.isVegan,
+      allergenIds: m.allergenIds,
+    };
+    try {
+      if (dish) {
+        await firstValueFrom(this.http.put(`/api/products/${dish.id}`, request));
+        if (f.isAvailable().dirty() && m.isAvailable !== dish.isAvailable) {
           await firstValueFrom(
-            this.http.patch(`/api/products/${id}/availability`, { isAvailable: m.isAvailable }),
+            this.http.patch(`/api/products/${dish.id}/availability`, {
+              isAvailable: m.isAvailable,
+            }),
           );
         }
-        toast.success(dish ? `${request.name} is saved.` : `${request.name} is added to the menu.`);
-        this.dishForm().reset(dish ? m : toModel(null, m.categoryId));
-        this.saved.emit(id);
-        return undefined;
-      } catch (e) {
-        const problem = toProblemDetails(e);
-        if (problem.status === 409) {
-          return {
-            kind: 'server',
-            message: problemMessage(problem),
-            fieldTree: this.dishForm.name,
-          };
-        }
-        const errors = this.fieldErrors(problem.errors ?? {});
-        if (!errors.length) this.problem.set(problemMessage(problem));
-        return errors;
+      } else {
+        await firstValueFrom(this.http.post('/api/products', request));
       }
-    });
-  }
-
-  private fieldErrors(errors: Record<string, string[]>): ValidationError.WithOptionalFieldTree[] {
-    const result: ValidationError.WithOptionalFieldTree[] = [];
-    const unmatched: string[] = [];
-    for (const [key, messages] of Object.entries(errors)) {
-      const name = (key.charAt(0).toLowerCase() + key.slice(1)) as keyof DishModel;
-      const fieldTree = this.dishForm[name] as FieldTree<unknown> | undefined;
-      for (const message of messages) {
-        if (fieldTree) result.push({ kind: 'server', message, fieldTree });
-        else unmatched.push(message);
+      toast.success(dish ? `${request.name} is saved.` : `${request.name} is added to the menu.`);
+      this.dishForm().reset(dish ? m : toModel(null, m.categoryId));
+      this.saved.emit();
+      return undefined;
+    } catch (e) {
+      const problem = toProblemDetails(e);
+      if (problem.status === 409) {
+        return { kind: 'server', message: problemMessage(problem), fieldTree: f.name };
       }
+      const { errors, message } = serverErrors(f, problem);
+      this.problem.set(message);
+      return errors;
     }
-    if (unmatched.length) this.problem.set(unmatched.join(' '));
-    return result;
   }
 }

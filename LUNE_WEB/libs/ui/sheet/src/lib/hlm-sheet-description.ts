@@ -10,6 +10,6 @@ import { classes } from '@spartan-ng/helm/utils';
 })
 export class HlmSheetDescription {
   constructor() {
-    classes(() => 'text-muted-foreground text-sm');
+    classes(() => 'text-sm text-muted-foreground');
   }
 }

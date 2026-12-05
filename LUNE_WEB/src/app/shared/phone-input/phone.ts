@@ -11,7 +11,6 @@ import {
   getExampleNumber,
   AsYouType,
   isValidPhoneNumber,
-  parsePhoneNumberFromString,
 } from 'libphonenumber-js/min';
 import metadata from 'libphonenumber-js/metadata.min.json';
 import examples from 'libphonenumber-js/mobile/examples';
@@ -63,14 +62,6 @@ export function mainCountry(callingCode: string): CountryCode {
   );
 }
 
-export function isValidPhone(value: string): boolean {
-  return isValidPhoneNumber(value);
-}
-
-export function formatPhone(phone: string): string {
-  return parsePhoneNumberFromString(phone)?.formatInternational() ?? phone;
-}
-
 function flagOf(code: string): string {
   return String.fromCodePoint(...[...code].map((char) => 0x1f1e6 + char.charCodeAt(0) - 65));
 }
@@ -80,6 +71,6 @@ export function validPhone<TPathKind extends PathKind = PathKind.Root>(
   message = 'Enter a full phone number for the chosen country.',
 ): void {
   validate(path, ({ value }) =>
-    value() && !isValidPhone(value()) ? { kind: 'phone', message } : undefined,
+    value() && !isValidPhoneNumber(value()) ? { kind: 'phone', message } : undefined,
   );
 }

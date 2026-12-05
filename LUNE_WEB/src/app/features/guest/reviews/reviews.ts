@@ -2,7 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import type { ReviewPage, ReviewSummaryResponse } from '@core/api/api.types';
-import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { errorMessage } from '@core/http/problem-details';
 import { injectMediaQuery } from '@core/layout/media-query';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -18,6 +18,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCard } from '@spartan-ng/helm/card';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
+import { PluralPipe, plural } from '@shared/plural';
 import { ReviewCard } from '@shared/review-card/review-card';
 import { ReviewForm } from './review-form';
 
@@ -36,6 +37,7 @@ const RATINGS = [5, 4, 3, 2, 1];
     HlmToggleGroupImports,
     ReviewCard,
     ReviewForm,
+    PluralPipe,
   ],
   providers: [
     provideIcons({
@@ -63,7 +65,7 @@ export default class Reviews {
     { value: 0, label: 'All' },
     ...RATINGS.map((rating) => ({
       value: rating,
-      label: `${rating} ${rating === 1 ? 'star' : 'stars'}`,
+      label: plural(rating, 'star'),
     })),
   ];
 
@@ -99,10 +101,7 @@ export default class Reviews {
     });
   });
 
-  protected readonly listError = computed(() => {
-    const error = this.reviews.error();
-    return error ? problemMessage(toProblemDetails(error)) : null;
-  });
+  protected readonly listError = computed(() => errorMessage(this.reviews.error()));
 
   protected readonly formOpen = linkedSignal(() => Boolean(this.code()));
   protected readonly sheetState = computed(() =>
@@ -111,10 +110,6 @@ export default class Reviews {
 
   protected selectRating(value: unknown): void {
     if (typeof value === 'number') this.rating.set(value);
-  }
-
-  protected goTo(page: number): void {
-    if (page >= 1 && page <= this.pageCount()) this.page.set(page);
   }
 
   protected onPublished(): void {

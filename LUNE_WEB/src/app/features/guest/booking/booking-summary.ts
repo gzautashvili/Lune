@@ -1,5 +1,5 @@
 import { DatePipe, formatDate } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RestaurantService, formatDuration } from '@core/restaurant/restaurant.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArmchair, lucideCalendar, lucideClock, lucideUsers } from '@ng-icons/lucide';
@@ -122,19 +122,4 @@ export class BookingSummary {
       `Change or cancel with your booking code up to ${settings.changeDeadlineHours} hours before.`
     );
   });
-}
-
-@Component({
-  selector: 'app-booking-bar',
-  host: {
-    class:
-      'sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t bg-card px-4 pt-3 pb-4 md:-mx-8 md:px-8 lg:hidden',
-  },
-  template: `
-    <p class="text-xs leading-4 text-muted-foreground">{{ text() }}</p>
-    <ng-content />
-  `,
-})
-export class BookingBar {
-  readonly text = input('');
 }

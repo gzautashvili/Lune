@@ -1,28 +1,8 @@
 <div class="page-container flex flex-col gap-6 pt-6 lg:gap-8 lg:py-12">
-  <div class="flex flex-col gap-1 lg:gap-8">
-    @if (draft.original(); as original) {
-      <a
-        hlmBtn
-        variant="link"
-        class="hidden self-start lg:inline-flex"
-        routerLink="/my-booking"
-        [queryParams]="{ code: original.code }"
-      >
-        <ng-icon name="lucideArrowLeft" aria-hidden="true" />
-        My booking
-      </a>
-    } @else {
-      <app-booking-stepper [step]="1" />
-    }
-    <div class="flex flex-col gap-1 lg:gap-2">
-      @if (draft.original(); as original) {
-        <app-change-eyebrow [code]="original.code" [step]="1" />
-      }
-      <h1 class="text-3xl leading-9 lg:text-[2.5rem] lg:leading-12 lg:tracking-[-0.5px]">
-        {{ draft.original() ? 'Change your booking' : 'When are you coming?' }}
-      </h1>
-    </div>
-  </div>
+  <app-booking-header
+    [step]="1"
+    [heading]="draft.original() ? 'Change your booking' : 'When are you coming?'"
+  />
 
   <div class="grid items-start gap-6 lg:grid-cols-12">
     <div class="flex flex-col gap-6 lg:col-span-8">
@@ -40,11 +20,7 @@
             aria-labelledby="party-label"
           >
             @for (size of partySizes(); track size) {
-              <button
-                hlmToggleGroupItem
-                [value]="size"
-                [aria-label]="size + (size === 1 ? ' guest' : ' guests')"
-              >
+              <button hlmToggleGroupItem [value]="size" [aria-label]="size | plural: 'guest'">
                 {{ size }}
               </button>
             }
@@ -172,17 +148,18 @@
     </div>
 
     <app-booking-summary class="sticky top-24 hidden lg:col-span-4 lg:block">
-      <button hlmBtn size="lg" class="w-full" [disabled]="!draft.startsAt()" (click)="continue()">
-        Choose a table
-        <ng-icon name="lucideArrowRight" aria-hidden="true" />
-      </button>
+      <ng-container *ngTemplateOutlet="primaryAction" />
     </app-booking-summary>
   </div>
 
   <app-booking-bar [text]="barText()">
+    <ng-container *ngTemplateOutlet="primaryAction" />
+  </app-booking-bar>
+
+  <ng-template #primaryAction>
     <button hlmBtn size="lg" class="w-full" [disabled]="!draft.startsAt()" (click)="continue()">
       Choose a table
       <ng-icon name="lucideArrowRight" aria-hidden="true" />
     </button>
-  </app-booking-bar>
+  </ng-template>
 </div>

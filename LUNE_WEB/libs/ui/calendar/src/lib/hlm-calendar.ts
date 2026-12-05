@@ -172,7 +172,7 @@ export class HlmCalendar<T> {
     'data-[selected-single=true]:bg-primary data-[selected-single=true]:font-semibold data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary/90',
     'data-[outside=true]:text-muted-foreground',
     'data-[disabled=true]:text-muted-foreground data-[disabled=true]:line-through data-[disabled=true]:opacity-50',
-    "data-[highlighted]:after:absolute data-[highlighted]:after:bottom-1 data-[highlighted]:after:start-1/2 data-[highlighted]:after:size-1 data-[highlighted]:after:-translate-x-1/2 data-[highlighted]:after:rounded-full data-[highlighted]:after:bg-brass data-[highlighted]:after:content-['']",
+    "data-[highlighted]:after:absolute data-[highlighted]:after:start-1/2 data-[highlighted]:after:bottom-1 data-[highlighted]:after:size-1 data-[highlighted]:after:-translate-x-1/2 data-[highlighted]:after:rounded-full data-[highlighted]:after:bg-brass data-[highlighted]:after:content-['']",
     'data-[selected-single=true]:data-[highlighted]:after:bg-primary-foreground',
   );
 
@@ -181,7 +181,7 @@ export class HlmCalendar<T> {
   constructor() {
     classes(
       () =>
-        '[--cell-radius:var(--radius-md)] [--cell-size:--spacing(10)] group/calendar bg-card block in-data-[slot=popover-content]:bg-transparent',
+        'group/calendar block bg-card [--cell-radius:var(--radius-md)] [--cell-size:--spacing(10)] in-data-[slot=popover-content]:bg-transparent',
     );
   }
 }

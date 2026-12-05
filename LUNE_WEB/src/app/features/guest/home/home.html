@@ -30,7 +30,7 @@
       class="relative order-first h-55 overflow-hidden rounded-2xl bg-muted lg:order-last lg:h-110"
     >
       <img
-        ngSrc="images/hero-dining-room.jpg"
+        ngSrc="images/hero-dining-room.webp"
         fill
         ngSrcset="500w, 960w, 1200w"
         sizes="(min-width: 1024px) 45vw, 100vw"
@@ -139,7 +139,7 @@
               <ng-icon name="lucideStar" size="24" class="text-brass" aria-hidden="true" />
               <span class="sr-only">out of 5</span>
               <span class="text-sm leading-5 text-foreground/75">
-                from {{ summary.count }} {{ summary.count === 1 ? 'review' : 'reviews' }}
+                from {{ summary.count | plural: 'review' }}
               </span>
             } @else {
               <span class="font-serif text-2xl leading-8">No reviews yet</span>

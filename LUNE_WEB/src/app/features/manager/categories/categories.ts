@@ -10,12 +10,23 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import {
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   linkedSignal,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
+import {
+  FormField,
+  FormRoot,
+  type FieldTree,
+  type TreeValidationResult,
+  form,
+  validate,
+} from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -38,8 +49,10 @@ import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { firstValueFrom } from 'rxjs';
 import type { CategoryRequest, CategoryResponse, ProductResponse } from '@core/api/api.types';
-import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { firstProblemMessage, problemMessage, toProblemDetails } from '@core/http/problem-details';
 import { ERROR_TOAST } from '@core/toast/error-toast';
+import { FieldError } from '@shared/field-error/field-error';
+import { PluralPipe, plural } from '@shared/plural';
 
 @Component({
   selector: 'app-categories',
@@ -49,6 +62,10 @@ import { ERROR_TOAST } from '@core/toast/error-toast';
     CdkDragHandle,
     CdkDragPlaceholder,
     RouterLink,
+    FormField,
+    FormRoot,
+    FieldError,
+    PluralPipe,
     NgIcon,
     HlmAlertImports,
     HlmAlertDialogImports,
@@ -74,6 +91,7 @@ import { ERROR_TOAST } from '@core/toast/error-toast';
 })
 export default class Categories {
   private readonly http = inject(HttpClient);
+  private readonly injector = inject(Injector);
 
   protected readonly categories = httpResource<CategoryResponse[]>(() => '/api/categories');
   private readonly products = httpResource<ProductResponse[]>(() => '/api/products');
@@ -95,14 +113,21 @@ export default class Categories {
     return counts;
   });
 
-  protected readonly newName = signal('');
-  protected readonly adding = signal(false);
-  protected readonly addError = signal<string | null>(null);
+  protected readonly addForm = form(
+    signal({ name: '' }),
+    (path) => {
+      validate(path.name, ({ value }) =>
+        value().trim() ? undefined : { kind: 'required', message: 'Enter a name.' },
+      );
+    },
+    { submission: { action: (f) => this.add(f) } },
+  );
 
   protected readonly editingId = signal<string | null>(null);
   protected readonly editName = signal('');
   protected readonly saving = signal(false);
   private readonly editInput = viewChild<ElementRef<HTMLInputElement>>('editInput');
+  private readonly handles = viewChildren<ElementRef<HTMLButtonElement>>('handle');
 
   protected readonly deleteTarget = signal<CategoryResponse | null>(null);
   protected readonly deleting = signal(false);
@@ -116,8 +141,7 @@ export default class Categories {
   }
 
   protected dishesLabel(count: number): string {
-    if (count === 0) return 'No dishes';
-    return count === 1 ? '1 dish' : `${count} dishes`;
+    return count === 0 ? 'No dishes' : plural(count, 'dish', 'dishes');
   }
 
   protected deleteHint(count: number): string {
@@ -127,39 +151,30 @@ export default class Categories {
       : `Move or delete its ${count} dishes first`;
   }
 
-  protected onNewName(event: Event): void {
-    this.newName.set((event.target as HTMLInputElement).value);
-    this.addError.set(null);
-  }
-
-  protected async add(event: Event): Promise<void> {
-    event.preventDefault();
-    const name = this.newName().trim();
-    if (!name) {
-      this.addError.set('Enter a name.');
-      return;
-    }
-    this.adding.set(true);
+  private async add(f: FieldTree<{ name: string }>): Promise<TreeValidationResult> {
+    const name = f.name().value().trim();
     const sortOrder = Math.max(0, ...this.order().map((c) => c.sortOrder)) + 1;
     try {
       await firstValueFrom(
         this.http.post('/api/categories', { name, sortOrder } satisfies CategoryRequest),
       );
       toast.success(`${name} is added.`);
-      this.newName.set('');
+      f().reset({ name: '' });
       this.categories.reload();
+      return undefined;
     } catch (e) {
-      const problem = toProblemDetails(e);
-      this.addError.set(Object.values(problem.errors ?? {}).flat()[0] ?? problemMessage(problem));
-    } finally {
-      this.adding.set(false);
+      return {
+        kind: 'server',
+        message: firstProblemMessage(toProblemDetails(e)),
+        fieldTree: f.name,
+      };
     }
   }
 
   protected startRename(category: CategoryResponse): void {
     this.editingId.set(category.id);
     this.editName.set(category.name);
-    setTimeout(() => this.editInput()?.nativeElement.select());
+    afterNextRender(() => this.editInput()?.nativeElement.select(), { injector: this.injector });
   }
 
   protected cancelRename(): void {
@@ -183,11 +198,7 @@ export default class Categories {
       this.editingId.set(null);
       this.categories.reload();
     } catch (e) {
-      const problem = toProblemDetails(e);
-      toast.error(
-        Object.values(problem.errors ?? {}).flat()[0] ?? problemMessage(problem),
-        ERROR_TOAST,
-      );
+      toast.error(firstProblemMessage(toProblemDetails(e)), ERROR_TOAST);
     } finally {
       this.saving.set(false);
     }
@@ -212,7 +223,13 @@ export default class Categories {
     this.order.set(list);
     this.status.set(`${moved.name} moved to position ${to + 1} of ${list.length}.`);
     if (keepFocus) {
-      setTimeout(() => document.getElementById(`handle-${moved.id}`)?.focus());
+      afterNextRender(
+        () =>
+          this.handles()
+            .find((handle) => handle.nativeElement.id === `handle-${moved.id}`)
+            ?.nativeElement.focus(),
+        { injector: this.injector },
+      );
     }
     const changed = list
       .map((category, i) => ({ category, sortOrder: i + 1 }))

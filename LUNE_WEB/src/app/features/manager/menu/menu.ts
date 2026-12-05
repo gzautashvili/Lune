@@ -119,17 +119,9 @@ export default class Menu {
     if (typeof value === 'string') this.categoryFilter.set(value);
   }
 
-  protected edit(dish: ProductResponse): void {
-    this.selectedId.set(dish.id);
-  }
-
   protected addDish(): void {
     this.selectedId.set(null);
-    setTimeout(() => this.dishForm()?.focusName());
-  }
-
-  protected saved(): void {
-    this.products.reload();
+    this.dishForm()?.focusName();
   }
 
   protected async setAvailable(dish: ProductResponse, isAvailable: boolean): Promise<void> {

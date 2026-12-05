@@ -10,6 +10,6 @@ import { classes } from '@spartan-ng/helm/utils';
 })
 export class HlmComboboxLabel {
   constructor() {
-    classes(() => 'text-muted-foreground px-2 py-1.5 text-xs');
+    classes(() => 'px-2 py-1.5 text-xs text-muted-foreground');
   }
 }

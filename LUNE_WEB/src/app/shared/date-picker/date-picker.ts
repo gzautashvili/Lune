@@ -15,6 +15,7 @@ import { HlmCalendar } from '@spartan-ng/helm/calendar';
 import { HlmPopoverImports } from '@spartan-ng/helm/popover';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { injectMediaQuery } from '@core/layout/media-query';
+import { dayStart, utcDate } from '@core/time/utc';
 
 @Component({
   selector: 'app-date-picker',
@@ -37,7 +38,7 @@ import { injectMediaQuery } from '@core/layout/media-query';
           [variant]="active() ? 'default' : 'outline'"
           [class]="triggerClass()"
           [attr.aria-label]="ariaLabel()"
-          [attr.aria-haspopup]="'dialog'"
+          aria-haspopup="dialog"
         >
           <ng-container *ngTemplateOutlet="trigger" />
         </button>
@@ -146,14 +147,14 @@ export class DatePicker {
   }
 
   protected fromDate(date: Date | undefined): string | null {
-    return date ? date.toISOString().slice(0, 10) : null;
+    return date ? utcDate(date) : null;
   }
 }
 
 function toDate(day: string | null): Date | undefined {
-  return day ? new Date(`${day}T00:00:00Z`) : undefined;
+  return day ? new Date(dayStart(day)) : undefined;
 }
 
-export function formatDay(day: string | null): string {
-  return day ? formatDate(`${day}T00:00:00Z`, 'EEE, d MMM', 'en-US', 'UTC') : '';
+function formatDay(day: string | null): string {
+  return day ? formatDate(dayStart(day), 'EEE, d MMM', 'en-US', 'UTC') : '';
 }

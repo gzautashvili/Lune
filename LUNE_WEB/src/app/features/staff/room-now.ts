@@ -2,6 +2,8 @@ import { httpResource } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type { BookingResponse, TableResponse } from '@core/api/api.types';
 import { RestaurantService, formatDuration } from '@core/restaurant/restaurant.service';
+import { utcDate } from '@core/time/utc';
+import type { FloorPlanSpot } from '@shared/floor-plan/floor-plan';
 
 const MINUTE = 60_000;
 
@@ -18,15 +20,12 @@ export class RoomNow {
 
   readonly now = signal(Date.now());
   readonly minute = computed(() => this.now() - (this.now() % MINUTE));
-  private readonly today = computed(() => new Date(this.now()).toISOString().slice(0, 10));
+  private readonly today = computed(() => utcDate(new Date(this.now())));
 
   private readonly duration = computed(
     () => this.restaurant.settings.value()?.bookingDurationMinutes ?? null,
   );
-  readonly heldUntil = computed(() => {
-    const minutes = this.duration();
-    return minutes === null ? null : this.minute() + minutes * MINUTE;
-  });
+  readonly heldUntil = computed(() => holdEnd(this.now(), this.duration()));
   readonly durationLong = computed(() => {
     const minutes = this.duration();
     return minutes === null ? null : formatDuration(minutes);
@@ -37,36 +36,23 @@ export class RoomNow {
     return minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`;
   });
 
-  readonly bookings = httpResource<BookingResponse[]>(() => ({
+  private readonly bookings = httpResource<BookingResponse[]>(() => ({
     url: '/api/bookings',
     params: { date: this.today() },
   }));
-  readonly tables = httpResource<TableResponse[]>(() => '/api/tables');
+  private readonly tables = httpResource<TableResponse[]>(() => '/api/tables');
 
   readonly loaded = computed(() => this.tables.hasValue() && this.bookings.hasValue());
   readonly failed = computed(() => !!(this.tables.error() || this.bookings.error()));
 
-  readonly street = computed(
-    () => this.restaurant.addressLines()?.street.replace(/^\d+\s+/, '') ?? null,
-  );
+  readonly street = this.restaurant.street;
 
   readonly rows = computed<TableNow[]>(() => {
     const now = this.now();
     const heldUntil = this.heldUntil();
     if (!this.tables.hasValue() || !this.bookings.hasValue()) return [];
     const bookings = this.bookings.value();
-    return this.tables.value().map((table) => {
-      const own = bookings.filter((b) => b.tableId === table.id);
-      const seated = own.find((b) => b.status === 'Seated') ?? null;
-      const ahead = own
-        .filter((b) => b.status === 'Confirmed' && Date.parse(b.endsAt) > now)
-        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-      const first = ahead[0] ?? null;
-      const upcoming =
-        first && (heldUntil === null || Date.parse(first.startsAt) < heldUntil) ? first : null;
-      const next = (seated ? first : ahead.find((b) => b !== upcoming)) ?? null;
-      return { table, seated, upcoming, next };
-    });
+    return this.tables.value().map((table) => tableNow(table, bookings, now, heldUntil));
   });
 
   constructor() {
@@ -85,8 +71,38 @@ export class RoomNow {
   }
 }
 
-export function hhmm(iso: string): string {
-  return new Date(iso).toISOString().slice(11, 16);
+export function holdEnd(now: number, durationMinutes: number | null): number | null {
+  return durationMinutes === null ? null : now - (now % MINUTE) + durationMinutes * MINUTE;
+}
+
+export function tableNow(
+  table: TableResponse,
+  bookings: BookingResponse[],
+  now: number,
+  heldUntil: number | null,
+): TableNow {
+  const own = bookings.filter((b) => b.tableId === table.id);
+  const seated = own.find((b) => b.status === 'Seated') ?? null;
+  const ahead = own
+    .filter((b) => b.status === 'Confirmed' && Date.parse(b.endsAt) > now)
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const first = ahead[0] ?? null;
+  const upcoming =
+    first && (heldUntil === null || Date.parse(first.startsAt) < heldUntil) ? first : null;
+  const next = (seated ? first : ahead.find((b) => b !== upcoming)) ?? null;
+  return { table, seated, upcoming, next };
+}
+
+export function spotBase(
+  table: TableResponse,
+): Pick<FloorPlanSpot, 'tableId' | 'number' | 'seats' | 'positionX' | 'positionY'> {
+  return {
+    tableId: table.id,
+    number: table.number,
+    seats: table.seats,
+    positionX: table.positionX,
+    positionY: table.positionY,
+  };
 }
 
 export function minutesLabel(ms: number): string {

@@ -10,46 +10,26 @@
   </header>
 
   <div class="grid grid-cols-12 items-start gap-6">
-    <section
-      class="col-span-8 flex flex-col gap-4 rounded-xl border bg-card p-6"
-      aria-labelledby="room-heading"
+    <app-room-panel
+      selectedState="chosen for this walk-in"
+      [spots]="spots()"
+      [(selectedId)]="selectedId"
     >
-      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 id="room-heading" class="font-sans text-sm font-semibold">Room right now</h2>
-        <app-room-legend
-          [duration]="room.durationShort()"
-          [showSelected]="true"
-          unavailableLabel="Too small · closed"
-        />
-      </div>
-
-      @if (room.failed()) {
-        <div hlmAlert variant="destructive">
-          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-          <h3 hlmAlertTitle class="font-sans">The room couldn’t be loaded</h3>
-          <p hlmAlertDescription>Reload the page to try again.</p>
-        </div>
-      } @else if (room.loaded()) {
-        <app-floor-plan
-          [tables]="spots()"
-          [street]="room.street()"
-          [(selectedId)]="selectedId"
-          selectedState="chosen for this walk-in"
-          ariaLabel="Tables in the dining room right now"
-        />
-      } @else {
-        <div class="aspect-[756/680] animate-pulse rounded-md bg-muted" aria-hidden="true"></div>
-      }
+      <app-room-legend
+        [duration]="room.durationShort()"
+        [showSelected]="true"
+        unavailableLabel="Too small · closed"
+      />
 
       <div hlmAlert>
         <ng-icon name="lucideInfo" aria-hidden="true" />
-        <h3 hlmAlertTitle class="font-sans">Walk-ins only need enough seats</h3>
+        <h3 hlmAlertTitle>Walk-ins only need enough seats</h3>
         <p hlmAlertDescription>
           Any free table with at least as many seats as guests can be used. A table booked to start
           within {{ room.durationLong() ?? 'the booking time' }} is busy.
         </p>
       </div>
-    </section>
+    </app-room-panel>
 
     <form
       class="staff-aside col-span-4 flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs"
@@ -62,7 +42,7 @@
       @if (problem(); as problem) {
         <div hlmAlert variant="destructive">
           <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-          <h3 hlmAlertTitle class="font-sans">The guests couldn’t be seated</h3>
+          <h3 hlmAlertTitle>The guests couldn’t be seated</h3>
           <div hlmAlertDescription>
             @if (problemErrors().length) {
               <ul class="list-disc pl-4">
@@ -94,7 +74,7 @@
           <output
             class="min-w-3 text-center font-serif text-2xl leading-8 font-medium"
             aria-live="polite"
-            [attr.aria-label]="guests() + (guests() === 1 ? ' guest' : ' guests')"
+            [attr.aria-label]="guests() | plural: 'guest'"
           >
             {{ guests() }}
           </output>
@@ -133,11 +113,7 @@
             [formField]="walkInForm.guestName"
           />
         </div>
-        @if (walkInForm.guestName().touched() && walkInForm.guestName().invalid()) {
-          <p id="walk-in-name-error" class="text-xs leading-4 text-destructive">
-            {{ walkInForm.guestName().errors()[0].message }}
-          </p>
-        }
+        <app-field-error [field]="walkInForm.guestName" id="walk-in-name-error" />
       </div>
 
       <div class="flex flex-col gap-2">
@@ -147,11 +123,7 @@
           describedBy="walk-in-phone-error"
           [formField]="walkInForm.guestPhone"
         />
-        @if (walkInForm.guestPhone().touched() && walkInForm.guestPhone().invalid()) {
-          <p id="walk-in-phone-error" class="text-xs leading-4 text-destructive">
-            {{ walkInForm.guestPhone().errors()[0].message }}
-          </p>
-        }
+        <app-field-error [field]="walkInForm.guestPhone" id="walk-in-phone-error" />
       </div>
 
       <div class="flex flex-col gap-2">

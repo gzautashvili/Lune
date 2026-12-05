@@ -3,7 +3,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { BookingResponse } from '@core/api/api.types';
-import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { errorMessage } from '@core/http/problem-details';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowRight,
@@ -14,10 +14,11 @@ import {
 } from '@ng-icons/lucide';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { PluralPipe } from '@shared/plural';
 
 @Component({
   selector: 'app-confirmed',
-  imports: [DatePipe, RouterLink, NgIcon, HlmAlertImports, HlmButton],
+  imports: [DatePipe, RouterLink, NgIcon, HlmAlertImports, HlmButton, PluralPipe],
   providers: [
     provideIcons({ lucideArrowRight, lucideCheck, lucideCircleCheck, lucideCopy, lucideInfo }),
   ],
@@ -30,20 +31,17 @@ export default class Confirmed {
     () => `/api/bookings/code/${encodeURIComponent(this.code())}`,
   );
 
-  protected readonly errorMessage = computed(() => {
-    const error = this.booking.error();
-    return error ? problemMessage(toProblemDetails(error)) : null;
-  });
+  protected readonly errorMessage = computed(() => errorMessage(this.booking.error()));
 
   protected readonly copied = signal(false);
 
   protected async copyCode(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.code());
-      this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2000);
     } catch {
-      this.copied.set(false);
+      return;
     }
+    this.copied.set(true);
+    setTimeout(() => this.copied.set(false), 2000);
   }
 }

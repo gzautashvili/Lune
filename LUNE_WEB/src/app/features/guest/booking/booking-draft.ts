@@ -1,8 +1,9 @@
 import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import type { BookingResponse, Occasion, TableAvailability } from '@core/api/api.types';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
+import { addMinutes, dayStart, toUtcIso, utcDate } from '@core/time/utc';
 
-export interface GuestDetails {
+interface GuestDetails {
   guestName: string;
   guestPhone: string;
   guestEmail: string;
@@ -79,8 +80,7 @@ export class BookingDraft {
   readonly endsAt = computed(() => {
     const startsAt = this.startsAt();
     const minutes = this.restaurant.settings.value()?.bookingDurationMinutes;
-    if (!startsAt || !minutes) return null;
-    return new Date(new Date(startsAt).getTime() + minutes * 60_000).toISOString();
+    return startsAt && minutes ? addMinutes(startsAt, minutes) : null;
   });
 
   startChange(booking: BookingResponse, table: TableAvailability | null): void {
@@ -120,22 +120,4 @@ export class BookingDraft {
       guestEmail: '',
     }));
   }
-}
-
-export function utcDate(moment: Date): string {
-  return moment.toISOString().slice(0, 10);
-}
-
-export function dayStart(date: string): string {
-  return `${date}T00:00:00Z`;
-}
-
-export function addDays(date: string, days: number): string {
-  const moment = new Date(dayStart(date));
-  moment.setUTCDate(moment.getUTCDate() + days);
-  return utcDate(moment);
-}
-
-export function toUtcIso(moment: string): string {
-  return new Date(moment).toISOString().replace('.000Z', 'Z');
 }

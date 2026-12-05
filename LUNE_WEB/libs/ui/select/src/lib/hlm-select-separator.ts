@@ -10,6 +10,6 @@ import { classes } from '@spartan-ng/helm/utils';
 })
 export class HlmSelectSeparator {
   constructor() {
-    classes(() => 'bg-border -mx-1 my-1 h-px pointer-events-none');
+    classes(() => 'pointer-events-none -mx-1 my-1 h-px bg-border');
   }
 }

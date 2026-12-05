@@ -74,7 +74,7 @@ export class FloorPlanTable {
   protected readonly selectedShadow =
     'drop-shadow(0 2px 2px rgb(31 38 33 / 0.06)) drop-shadow(0 4px 3px rgb(31 38 33 / 0.08))';
 
-  readonly shape = computed<Shape>(() => {
+  protected readonly shape = computed<Shape>(() => {
     const seats = this.seats();
     if (seats <= 2) return 'round';
     if (seats <= 4) return 'square';

@@ -1,10 +1,11 @@
+@let dayLabel = dayStart() | date: 'EEEE, d MMMM' : 'UTC';
 <div class="flex flex-col gap-6">
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex flex-col gap-1.5">
       <p class="eyebrow">Day sheet</p>
       <div class="flex flex-wrap items-center gap-3">
         <h1 class="text-[2.5rem] leading-12 tracking-[-0.5px]">
-          {{ dayStart() | date: 'EEEE, d MMMM' : 'UTC' }}
+          {{ dayLabel }}
         </h1>
         <span hlmBadge [variant]="isToday() ? 'default' : 'secondary'">{{ dayBadge() }}</span>
       </div>
@@ -41,7 +42,7 @@
           [value]="day()"
           (valueChange)="setDay($event)"
           [today]="today()"
-          [ariaLabel]="'Pick a date, ' + (dayStart() | date: 'EEEE, d MMMM' : 'UTC') + ' is shown'"
+          [ariaLabel]="'Pick a date, ' + dayLabel + ' is shown'"
         />
         <button
           hlmBtn
@@ -77,7 +78,7 @@
         <p class="font-serif text-3xl leading-9">{{ stats().bookings }}</p>
         <p class="text-xs leading-4 text-muted-foreground">
           @if (stats().guests) {
-            {{ stats().guests }} {{ stats().guests === 1 ? 'guest' : 'guests' }}
+            {{ stats().guests | plural: 'guest' }}
           } @else {
             No guests booked yet
           }
@@ -96,8 +97,8 @@
         <p class="font-serif text-3xl leading-9">{{ stats().seated }}</p>
         <p class="text-xs leading-4 text-muted-foreground">
           @if (stats().seated) {
-            {{ stats().seatedGuests }} {{ stats().seatedGuests === 1 ? 'guest' : 'guests' }} at
-            {{ stats().seatedTables }} {{ stats().seatedTables === 1 ? 'table' : 'tables' }}
+            {{ stats().seatedGuests | plural: 'guest' }} at
+            {{ stats().seatedTables | plural: 'table' }}
           } @else {
             No one is seated
           }
@@ -127,18 +128,23 @@
       <h2 class="font-sans text-sm text-muted-foreground">
         {{ isToday() ? 'Free tables now' : 'Free tables' }}
       </h2>
-      @if (loading() || !freeTables()) {
+      @if (loading() || tablesLoading()) {
         <ng-container *ngTemplateOutlet="statSkeleton" />
-      } @else if (freeTables(); as tables) {
-        <p class="font-serif text-3xl leading-9">{{ tables.free }} of {{ tables.total }}</p>
+      } @else if (freeTables(); as free) {
+        <p class="font-serif text-3xl leading-9">{{ free.free }} of {{ free.total }}</p>
         <p class="text-xs leading-4 text-muted-foreground">
           @if (!isToday()) {
             All day
-          } @else if (tables.until; as until) {
+          } @else if (free.until; as until) {
             Until {{ until | date: 'HH:mm' : 'UTC' }}
           } @else {
             Until closing
           }
+        </p>
+      } @else {
+        <p class="font-serif text-3xl leading-9">—</p>
+        <p class="text-xs leading-4 text-muted-foreground">
+          {{ tables.error() ? 'The tables couldn’t be loaded' : 'No tables in use' }}
         </p>
       }
     </div>
@@ -232,46 +238,19 @@
             <td class="py-3 pr-4"><app-status-badge [status]="b.status" /></td>
             <td class="py-3 pr-6">
               <div class="flex items-center justify-end gap-2">
-                @switch (b.status) {
-                  @case ('Confirmed') {
-                    <button
-                      hlmBtn
-                      size="icon"
-                      type="button"
-                      hlmTooltip="Seat guests"
-                      [attr.aria-label]="'Seat ' + b.guestName"
-                      [disabled]="pending() === b.id"
-                      (click)="run(b, 'seat')"
-                    >
-                      <ng-icon name="lucideArmchair" aria-hidden="true" />
-                    </button>
-                    <button
-                      hlmBtn
-                      variant="outline"
-                      size="icon"
-                      type="button"
-                      hlmTooltip="Mark as no-show"
-                      [attr.aria-label]="'Mark ' + b.guestName + ' as no-show'"
-                      [disabled]="pending() === b.id"
-                      (click)="run(b, 'no-show')"
-                    >
-                      <ng-icon name="lucideUserX" aria-hidden="true" />
-                    </button>
-                  }
-                  @case ('Seated') {
-                    <button
-                      hlmBtn
-                      variant="outline"
-                      size="icon"
-                      type="button"
-                      hlmTooltip="Complete visit"
-                      [attr.aria-label]="'Complete ' + b.guestName + '’s visit'"
-                      [disabled]="pending() === b.id"
-                      (click)="run(b, 'complete')"
-                    >
-                      <ng-icon name="lucideCircleCheck" aria-hidden="true" />
-                    </button>
-                  }
+                @for (a of rowActions(b); track a.action) {
+                  <button
+                    hlmBtn
+                    size="icon"
+                    type="button"
+                    [variant]="a.variant"
+                    [hlmTooltip]="a.tooltip"
+                    [attr.aria-label]="a.label(b.guestName)"
+                    [disabled]="pending() === b.id"
+                    (click)="run(b, a.action)"
+                  >
+                    <ng-icon [name]="a.icon" aria-hidden="true" />
+                  </button>
                 }
                 <button
                   hlmBtn
@@ -331,11 +310,7 @@
                 } @else {
                   <app-empty-state
                     icon="lucideCalendarX"
-                    [heading]="
-                      isToday()
-                        ? 'No bookings today'
-                        : 'No bookings on ' + (dayStart() | date: 'EEEE, d MMMM' : 'UTC')
-                    "
+                    [heading]="isToday() ? 'No bookings today' : 'No bookings on ' + dayLabel"
                   >
                     <span description>
                       @if (restaurant.settings.value()?.maxDaysAhead; as days) {
@@ -370,7 +345,7 @@
 <ng-template #menu let-b>
   <hlm-dropdown-menu class="w-48">
     @if (b.status === 'Confirmed') {
-      <button hlmDropdownMenuItem type="button" (triggered)="askEdit(b)">
+      <button hlmDropdownMenuItem type="button" (triggered)="editTarget.set(b)">
         <ng-icon name="lucidePencil" aria-hidden="true" />
         Edit booking
       </button>
@@ -381,7 +356,12 @@
     </button>
     @if (b.status === 'Confirmed') {
       <hlm-dropdown-menu-separator />
-      <button hlmDropdownMenuItem variant="destructive" type="button" (triggered)="askCancel(b)">
+      <button
+        hlmDropdownMenuItem
+        variant="destructive"
+        type="button"
+        (triggered)="cancelTarget.set(b)"
+      >
         <ng-icon name="lucideX" aria-hidden="true" />
         Cancel booking
       </button>
@@ -389,30 +369,22 @@
   </hlm-dropdown-menu>
 </ng-template>
 
-<hlm-alert-dialog (closed)="cancelTarget.set(null)">
-  <hlm-alert-dialog-content
-    *hlmAlertDialogPortal="let ctx"
-    class="gap-5 bg-card shadow-lg ring-border data-[size=default]:max-w-[calc(100vw-2rem)] data-[size=default]:sm:max-w-[27.5rem]"
-  >
+<hlm-alert-dialog [state]="cancelTarget() ? 'open' : 'closed'" (closed)="cancelTarget.set(null)">
+  <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
     @if (cancelTarget(); as b) {
-      <hlm-alert-dialog-header class="has-data-[slot=alert-dialog-media]:gap-x-4">
-        <div
-          hlmAlertDialogMedia
-          class="mb-2.5 size-10 rounded-full bg-destructive/10 text-destructive sm:mb-0"
-        >
+      <hlm-alert-dialog-header>
+        <div hlmAlertDialogMedia>
           <ng-icon name="lucideX" size="20" class="text-[20px]" aria-hidden="true" />
         </div>
-        <h2 hlmAlertDialogTitle class="font-serif text-xl leading-7 font-medium">
-          Cancel {{ b.guestName }}’s booking?
-        </h2>
+        <h2 hlmAlertDialogTitle>Cancel {{ b.guestName }}’s booking?</h2>
         <p hlmAlertDialogDescription class="text-pretty">
           {{ isToday() ? 'Today' : (b.startsAt | date: 'EEE, d MMM' : 'UTC') }},
           {{ b.startsAt | date: 'HH:mm' : 'UTC' }} – {{ b.endsAt | date: 'HH:mm' : 'UTC' }} · Table
-          {{ b.tableNumber }} · {{ b.guests }} {{ b.guests === 1 ? 'guest' : 'guests' }}. Table
-          {{ b.tableNumber }} will be free again. This can’t be undone.
+          {{ b.tableNumber }} · {{ b.guests | plural: 'guest' }}. Table {{ b.tableNumber }} will be
+          free again. This can’t be undone.
         </p>
       </hlm-alert-dialog-header>
-      <hlm-alert-dialog-footer class="sm:gap-3">
+      <hlm-alert-dialog-footer>
         <button hlmAlertDialogCancel variant="outline" type="button">Keep booking</button>
         <button
           hlmAlertDialogAction
@@ -428,14 +400,14 @@
   </hlm-alert-dialog-content>
 </hlm-alert-dialog>
 
-<hlm-dialog #editDialog (closed)="editTarget.set(null)">
+<hlm-dialog [state]="editTarget() ? 'open' : 'closed'" (closed)="editTarget.set(null)">
   <hlm-dialog-content
     *hlmDialogPortal="let ctx"
     class="block bg-card shadow-lg ring-border sm:max-w-[32.5rem]"
     [showCloseButton]="false"
   >
     @if (editTarget(); as b) {
-      <app-edit-booking-form [booking]="b" (done)="edited(); ctx.close()" />
+      <app-edit-booking-form [booking]="b" (done)="bookings.reload(); ctx.close()" />
     }
   </hlm-dialog-content>
 </hlm-dialog>

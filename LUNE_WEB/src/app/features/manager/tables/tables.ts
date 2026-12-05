@@ -2,13 +2,13 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, signal, untracked } from '@angular/core';
 import {
   FormField,
+  FormRoot,
   type FieldTree,
-  type ValidationError,
+  type TreeValidationResult,
   form,
   max,
   min,
   required,
-  submit,
 } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideCircleAlert, lucideInfo, lucidePlus } from '@ng-icons/lucide';
@@ -20,13 +20,19 @@ import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmSwitch } from '@spartan-ng/helm/switch';
 import { firstValueFrom } from 'rxjs';
 import type { TableRequest, TableResponse } from '@core/api/api.types';
-import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { serverErrors, toProblemDetails } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
-import { FloorPlan, type FloorPlanMove, type FloorPlanSpot } from '@shared/floor-plan/floor-plan';
+import {
+  CELL,
+  FloorPlan,
+  type FloorPlanMove,
+  type FloorPlanSpot,
+} from '@shared/floor-plan/floor-plan';
 import { tableSize } from '@shared/floor-plan/floor-plan-table';
+import { FieldError } from '@shared/field-error/field-error';
+import { plural } from '@shared/plural';
 
 const NEW_ID = 'new';
-const CELL = 36;
 
 interface TableModel {
   number: number;
@@ -40,6 +46,8 @@ interface TableModel {
   selector: 'app-manager-tables',
   imports: [
     FormField,
+    FormRoot,
+    FieldError,
     NgIcon,
     HlmAlertImports,
     HlmButton,
@@ -55,9 +63,7 @@ export default class Tables {
   private readonly http = inject(HttpClient);
   private readonly restaurant = inject(RestaurantService);
 
-  protected readonly street = computed(
-    () => this.restaurant.addressLines()?.street.replace(/^\d+\s+/, '') ?? null,
-  );
+  protected readonly street = this.restaurant.street;
 
   protected readonly tables = httpResource<TableResponse[]>(() => '/api/tables');
   private readonly list = computed(() => (this.tables.hasValue() ? this.tables.value() : []));
@@ -86,25 +92,34 @@ export default class Tables {
       }),
   });
 
-  protected readonly tableForm = form(this.model, (path) => {
-    required(path.number, { message: 'Enter a number.' });
-    min(path.number, 1, { message: 'Use 1 or more.' });
-    required(path.seats, { message: 'Enter the seats.' });
-    min(path.seats, 1, { message: 'Use 1 or more.' });
-    max(path.seats, 20, { message: 'Use 20 or less.' });
-    for (const position of [path.positionX, path.positionY]) {
-      required(position, { message: 'Enter a cell.' });
-      min(position, 0, { message: 'Use 0 – 20.' });
-      max(position, 20, { message: 'Use 0 – 20.' });
-    }
-  });
+  protected readonly tableForm = form(
+    this.model,
+    (path) => {
+      required(path.number, { message: 'Enter a number.' });
+      min(path.number, 1, { message: 'Use 1 or more.' });
+      required(path.seats, { message: 'Enter the seats.' });
+      min(path.seats, 1, { message: 'Use 1 or more.' });
+      max(path.seats, 20, { message: 'Use 20 or less.' });
+      for (const position of [path.positionX, path.positionY]) {
+        required(position, { message: 'Enter a cell.' });
+        min(position, 0, { message: 'Use 0 – 20.' });
+        max(position, 20, { message: 'Use 0 – 20.' });
+      }
+    },
+    { submission: { action: (f) => this.save(f), onInvalid: () => this.problem.set(null) } },
+  );
+
+  protected readonly positions = [
+    { key: 'positionX', label: 'Position X', id: 'table-x' },
+    { key: 'positionY', label: 'Position Y', id: 'table-y' },
+  ] as const;
 
   protected readonly problem = signal<string | null>(null);
 
   protected readonly summary = computed(() => {
     const tables = this.list();
     const seats = tables.reduce((sum, t) => sum + t.seats, 0);
-    return `${tables.length} ${tables.length === 1 ? 'table' : 'tables'} · ${seats} seats`;
+    return `${plural(tables.length, 'table')} · ${seats} seats`;
   });
 
   protected readonly spots = computed<FloorPlanSpot[]>(() => {
@@ -112,7 +127,7 @@ export default class Tables {
     const m = this.model();
     const draft = (table: TableResponse): FloorPlanSpot => {
       const editing = table.id === id;
-      const source = editing ? { ...table, ...validDraft(m, table) } : table;
+      const source = editing ? { ...table, ...this.validDraft(m, table) } : table;
       return {
         tableId: table.id,
         number: source.number,
@@ -137,6 +152,7 @@ export default class Tables {
     if (id === this.selectedId()) return;
     this.problem.set(null);
     this.selectedId.set(id);
+    this.tableForm().reset();
   }
 
   protected addTable(): void {
@@ -146,6 +162,7 @@ export default class Tables {
       return;
     }
     this.selectedId.set(NEW_ID);
+    this.tableForm().reset();
   }
 
   protected moveTable(move: FloorPlanMove): void {
@@ -174,44 +191,40 @@ export default class Tables {
     if (table) this.tableForm().reset({ ...table });
   }
 
-  protected async save(event: Event): Promise<void> {
-    event.preventDefault();
+  private async save(f: FieldTree<TableModel>): Promise<TreeValidationResult> {
     this.problem.set(null);
-    await submit(this.tableForm, async (f) => {
-      const m = f().value();
-      const table = this.selected();
-      const request: TableRequest = {
-        number: m.number,
-        seats: m.seats,
-        positionX: m.positionX,
-        positionY: m.positionY,
-      };
-      try {
-        let id = table?.id;
-        if (id) {
-          await firstValueFrom(this.http.put(`/api/tables/${id}`, request));
-        } else {
-          id = await firstValueFrom(this.http.post<string>('/api/tables', request));
-        }
-        const activeChanged = table ? m.isActive !== table.isActive : !m.isActive;
-        if (activeChanged) {
+    const m = f().value();
+    const table = this.selected();
+    const request: TableRequest = {
+      number: m.number,
+      seats: m.seats,
+      positionX: m.positionX,
+      positionY: m.positionY,
+    };
+    try {
+      let id: string;
+      if (table) {
+        id = table.id;
+        await firstValueFrom(this.http.put(`/api/tables/${id}`, request));
+        if (m.isActive !== table.isActive) {
           await firstValueFrom(
             this.http.patch(`/api/tables/${id}/active`, { isActive: m.isActive }),
           );
         }
-        toast.success(table ? `Table ${m.number} is saved.` : `Table ${m.number} is added.`);
-        this.tableForm().reset(m);
-        this.selectedId.set(id);
-        this.tables.reload();
-        return undefined;
-      } catch (e) {
-        const problem = toProblemDetails(e);
-        this.tables.reload();
-        const errors = this.fieldErrors(problem.errors ?? {});
-        if (!errors.length) this.problem.set(problemMessage(problem));
-        return errors;
+      } else {
+        id = await firstValueFrom(this.http.post<string>('/api/tables', request));
       }
-    });
+      toast.success(table ? `Table ${m.number} is saved.` : `Table ${m.number} is added.`);
+      this.selectedId.set(id);
+      this.tableForm().reset(m);
+      this.tables.reload();
+      return undefined;
+    } catch (e) {
+      this.tables.reload();
+      const { errors, message } = serverErrors(f, toProblemDetails(e));
+      this.problem.set(message);
+      return errors;
+    }
   }
 
   private newTable(): TableModel {
@@ -222,29 +235,17 @@ export default class Tables {
     return { number, seats, positionX, positionY, isActive: true };
   }
 
-  private fieldErrors(errors: Record<string, string[]>): ValidationError.WithOptionalFieldTree[] {
-    const result: ValidationError.WithOptionalFieldTree[] = [];
-    for (const [key, messages] of Object.entries(errors)) {
-      const name = (key.charAt(0).toLowerCase() + key.slice(1)) as keyof TableModel;
-      const fieldTree = this.tableForm[name] as FieldTree<unknown> | undefined;
-      if (fieldTree) {
-        for (const message of messages) result.push({ kind: 'server', message, fieldTree });
-      }
-    }
-    return result;
+  private validDraft(m: TableModel, fallback: TableModel): TableModel {
+    const ok = (key: 'number' | 'seats' | 'positionX' | 'positionY') =>
+      Number.isInteger(m[key]) && this.tableForm[key]().valid();
+    return {
+      number: ok('number') ? m.number : fallback.number,
+      seats: ok('seats') ? m.seats : fallback.seats,
+      positionX: ok('positionX') ? m.positionX : fallback.positionX,
+      positionY: ok('positionY') ? m.positionY : fallback.positionY,
+      isActive: m.isActive,
+    };
   }
-}
-
-function validDraft(m: TableModel, fallback: TableModel): TableModel {
-  const ok = (value: number, low: number, high: number) =>
-    Number.isInteger(value) && value >= low && value <= high;
-  return {
-    number: ok(m.number, 1, 999) ? m.number : fallback.number,
-    seats: ok(m.seats, 1, 20) ? m.seats : fallback.seats,
-    positionX: ok(m.positionX, 0, 20) ? m.positionX : fallback.positionX,
-    positionY: ok(m.positionY, 0, 20) ? m.positionY : fallback.positionY,
-    isActive: m.isActive,
-  };
 }
 
 function freeCell(tables: TableResponse[], seats: number): [number, number] {

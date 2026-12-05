@@ -3,7 +3,7 @@
   "singleQuote": true,
   "plugins": ["prettier-plugin-tailwindcss"],
   "tailwindStylesheet": "./src/styles.css",
-  "tailwindFunctions": ["cn", "cva"],
+  "tailwindFunctions": ["hlm", "classes", "cva"],
   "overrides": [
     {
       "files": "*.html",

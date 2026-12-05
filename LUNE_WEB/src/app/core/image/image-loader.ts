@@ -6,7 +6,7 @@ const WIKIMEDIA_THUMB =
   /^(https:\/\/(?:thumb|upload)\.wikimedia\.org\/wikipedia\/[^/]+\/thumb\/.+\/)\d+px-([^/]+)$/;
 
 const LOCAL_IMAGES: Record<string, number[]> = {
-  'images/hero-dining-room.jpg': [500, 960, 1200],
+  'images/hero-dining-room.webp': [500, 960, 1200],
 };
 
 export function luneImageLoader({ src, width }: ImageLoaderConfig): string {

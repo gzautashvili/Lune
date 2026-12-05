@@ -25,6 +25,7 @@ import { HlmAvatarImports } from '@spartan-ng/helm/avatar';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { AuthService } from '@core/auth/auth.service';
+import { initials } from '@shared/initials';
 import { filter } from 'rxjs';
 import { ChangePasswordForm } from './change-password/change-password-form';
 
@@ -67,15 +68,6 @@ export class StaffLayout {
   protected readonly auth = inject(AuthService);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
-  constructor() {
-    inject(Router)
-      .events.pipe(
-        filter((event) => event instanceof NavigationEnd),
-        takeUntilDestroyed(),
-      )
-      .subscribe(() => this.main().nativeElement.scrollTo({ top: 0 }));
-  }
-
   private readonly allLinks: NavLink[] = [
     { path: '/staff', label: 'Day sheet', icon: 'lucideClipboardList' },
     { path: '/staff/walk-in', label: 'Walk-in', icon: 'lucideUserPlus' },
@@ -98,14 +90,7 @@ export class StaffLayout {
   };
   protected readonly subPath: IsActiveMatchOptions = { ...this.exactPath, paths: 'subset' };
 
-  protected readonly initials = computed(() =>
-    (this.auth.user()?.name ?? '')
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0].toUpperCase())
-      .join(''),
-  );
+  protected readonly initials = computed(() => initials(this.auth.user()?.name ?? ''));
 
   protected readonly links = computed(() => {
     const manager = this.auth.isManager();
@@ -117,4 +102,13 @@ export class StaffLayout {
           : link,
       );
   });
+
+  constructor() {
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.main().nativeElement.scrollTo({ top: 0 }));
+  }
 }

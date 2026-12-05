@@ -17,6 +17,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCard } from '@spartan-ng/helm/card';
 import { DishCard } from '@shared/dish-card/dish-card';
 import { DishDetailsOverlay } from '@shared/dish-details/dish-details-overlay';
+import { PluralPipe, plural } from '@shared/plural';
 import { ReviewCard } from '@shared/review-card/review-card';
 
 interface Fact {
@@ -39,6 +40,7 @@ interface Fact {
     DishCard,
     DishDetailsOverlay,
     ReviewCard,
+    PluralPipe,
   ],
   providers: [
     provideIcons({
@@ -77,7 +79,7 @@ export default class Home {
     if (!settings || !hours) return null;
 
     const ahead = formatDuration(settings.minMinutesAhead);
-    const days = `${settings.maxDaysAhead} ${settings.maxDaysAhead === 1 ? 'day' : 'days'} ahead`;
+    const days = `${plural(settings.maxDaysAhead, 'day')} ahead`;
     const guests = `1 – ${settings.maxGuests} guests`;
     const deadline = `${settings.changeDeadlineHours} h before`;
     return [

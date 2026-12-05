@@ -11,42 +11,18 @@
   </header>
 
   <div class="grid grid-cols-12 items-start gap-6">
-    <section
-      class="col-span-8 flex flex-col gap-4 rounded-xl border bg-card p-6"
-      aria-labelledby="room-heading"
-    >
-      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 id="room-heading" class="font-sans text-sm font-semibold">Room right now</h2>
-        <app-room-legend [duration]="room.durationShort()" />
-      </div>
-
-      @if (room.failed()) {
-        <div hlmAlert variant="destructive">
-          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-          <h3 hlmAlertTitle class="font-sans">The room couldn’t be loaded</h3>
-          <p hlmAlertDescription>Reload the page to try again.</p>
-        </div>
-      } @else if (room.loaded()) {
-        <app-floor-plan
-          [tables]="spots()"
-          [street]="room.street()"
-          [(selectedId)]="selectedId"
-          selection="ring"
-          ariaLabel="Tables in the dining room right now"
-        />
-      } @else {
-        <div class="aspect-[756/680] animate-pulse rounded-md bg-muted" aria-hidden="true"></div>
-      }
+    <app-room-panel selection="ring" [spots]="spots()" [(selectedId)]="selectedId">
+      <app-room-legend [duration]="room.durationShort()" />
 
       <div hlmAlert>
         <ng-icon name="lucideInfo" aria-hidden="true" />
-        <h3 hlmAlertTitle class="font-sans">Click a table to see its booking</h3>
+        <h3 hlmAlertTitle>Click a table to see its booking</h3>
         <p hlmAlertDescription>
           Seated tables show when they end, booked tables show the start time and guests. Free
           tables can take a walk-in.
         </p>
       </div>
-    </section>
+    </app-room-panel>
 
     <app-table-details
       class="staff-aside col-span-4"

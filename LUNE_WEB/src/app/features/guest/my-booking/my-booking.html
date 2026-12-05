@@ -35,19 +35,17 @@
         </div>
         <button hlmBtn variant="secondary" type="submit">Find</button>
       </div>
-      @if (findForm.code().touched() && findForm.code().invalid()) {
-        <p id="booking-code-error" class="text-xs leading-4 text-destructive">
-          {{ findForm.code().errors()[0].message }}
-        </p>
-      } @else if (showNotFoundHint()) {
-        <p id="booking-code-error" class="text-xs leading-4 text-destructive">
-          No booking has this code.
-        </p>
-      }
+      <app-field-error [field]="findForm.code" id="booking-code-error">
+        @if (showNotFoundHint()) {
+          <p id="booking-code-error" class="text-xs leading-4 text-destructive">
+            No booking has this code.
+          </p>
+        }
+      </app-field-error>
     </form>
   </div>
 
-  @if (!code()) {
+  @if (!code()?.trim()) {
     <section hlmCard class="items-center gap-3 p-8 text-center lg:max-w-[calc(66.666%-0.5rem)]">
       <span
         class="flex size-12 items-center justify-center rounded-full bg-muted text-brass"
@@ -78,11 +76,11 @@
         <a hlmBtn variant="outline" routerLink="/book">Book a table</a>
       </app-empty-state>
     </section>
-  } @else if (loadError(); as error) {
+  } @else if (loadError(); as message) {
     <div hlmAlert variant="destructive" class="lg:max-w-[calc(66.666%-0.5rem)]">
       <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-      <h2 hlmAlertTitle class="font-sans">{{ error.title }}</h2>
-      <p hlmAlertDescription>{{ error.message }}</p>
+      <h2 hlmAlertTitle>The booking couldn’t be loaded</h2>
+      <p hlmAlertDescription>{{ message }}</p>
     </div>
   } @else if (booking.value(); as b) {
     @let showActions = canChange();
@@ -90,7 +88,7 @@
     @if (changed() && b.status === 'Confirmed') {
       <div hlmAlert class="border-status-completed text-status-completed" role="status">
         <ng-icon name="lucideCircleCheck" aria-hidden="true" />
-        <h2 hlmAlertTitle class="font-sans">Booking changed</h2>
+        <h2 hlmAlertTitle>Booking changed</h2>
         <p hlmAlertDescription class="text-pretty text-status-completed">
           <span class="lg:hidden">
             See you on {{ b.startsAt | date: 'EEE, d MMM' : 'UTC' }} at
@@ -108,7 +106,7 @@
     @if (cancelError(); as message) {
       <div hlmAlert variant="destructive" class="lg:max-w-[calc(66.666%-0.5rem)]" role="alert">
         <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-        <h2 hlmAlertTitle class="font-sans">The booking couldn’t be cancelled</h2>
+        <h2 hlmAlertTitle>The booking couldn’t be cancelled</h2>
         <p hlmAlertDescription>{{ message }}</p>
       </div>
     }
@@ -130,7 +128,7 @@
             </h2>
             <p class="text-sm leading-5 text-muted-foreground lg:text-base lg:leading-6">
               {{ b.startsAt | date: 'HH:mm' : 'UTC' }} – {{ b.endsAt | date: 'HH:mm' : 'UTC' }} ·
-              Table {{ b.tableNumber }} · {{ guestsLabel(b.guests) }}
+              Table {{ b.tableNumber }} · {{ b.guests | plural: 'guest' }}
             </p>
           </div>
           <app-status-badge [status]="b.status" class="shrink-0" />
@@ -195,84 +193,44 @@
       </section>
 
       <div class="flex flex-col gap-4 lg:col-span-4">
-        @switch (b.status) {
-          @case ('Confirmed') {
-            @if (deadline(); as deadline) {
-              <div hlmAlert class="border-status-confirmed text-status-confirmed">
-                <ng-icon name="lucideInfo" aria-hidden="true" />
-                @if (showActions) {
-                  <h2 hlmAlertTitle class="font-sans">Change deadline</h2>
-                  <p hlmAlertDescription class="text-pretty text-status-confirmed">
-                    <span>
-                      <span class="hidden lg:inline">You can change</span>
-                      <span class="lg:hidden">Change</span> or cancel online until
-                      {{ deadline | date: 'EEE, d MMM' : 'UTC' }} at
-                      {{ deadline | date: 'HH:mm' : 'UTC' }}.
-                      @if (restaurant.displayPhone(); as phone) {
-                        <span class="hidden lg:inline">After that, call {{ phone }}.</span>
-                      }
-                    </span>
-                  </p>
-                } @else {
-                  <h2 hlmAlertTitle class="font-sans">Too late to change online</h2>
-                  <p hlmAlertDescription class="text-pretty text-status-confirmed">
-                    Online changes closed on
+        @if (b.status === 'Confirmed') {
+          @if (deadline(); as deadline) {
+            <div hlmAlert class="border-status-confirmed text-status-confirmed">
+              <ng-icon name="lucideInfo" aria-hidden="true" />
+              @if (showActions) {
+                <h2 hlmAlertTitle>Change deadline</h2>
+                <p hlmAlertDescription class="text-pretty text-status-confirmed">
+                  <span>
+                    <span class="hidden lg:inline">You can change</span>
+                    <span class="lg:hidden">Change</span> or cancel online until
                     {{ deadline | date: 'EEE, d MMM' : 'UTC' }} at
                     {{ deadline | date: 'HH:mm' : 'UTC' }}.
                     @if (restaurant.displayPhone(); as phone) {
-                      To change or cancel, call {{ phone }}.
+                      <span class="hidden lg:inline">After that, call {{ phone }}.</span>
                     }
-                  </p>
-                }
-              </div>
-            }
-            @if (showActions) {
-              <div class="flex flex-col gap-3 lg:hidden">
-                <ng-container *ngTemplateOutlet="changeLink; context: { $implicit: true }" />
-                <ng-container *ngTemplateOutlet="cancelDialog; context: { $implicit: true }" />
-              </div>
-            }
+                  </span>
+                </p>
+              } @else {
+                <h2 hlmAlertTitle>Too late to change online</h2>
+                <p hlmAlertDescription class="text-pretty text-status-confirmed">
+                  Online changes closed on
+                  {{ deadline | date: 'EEE, d MMM' : 'UTC' }} at
+                  {{ deadline | date: 'HH:mm' : 'UTC' }}.
+                  @if (restaurant.displayPhone(); as phone) {
+                    To change or cancel, call {{ phone }}.
+                  }
+                </p>
+              }
+            </div>
           }
-          @case ('Seated') {
-            <section hlmCard class="gap-2 p-5">
-              <h2 class="font-sans text-sm leading-5 font-medium">You’re at the table</h2>
-              <p class="text-xs leading-4 text-muted-foreground">Enjoy your meal.</p>
-            </section>
+          @if (showActions) {
+            <div class="flex flex-col gap-3 lg:hidden">
+              <ng-container *ngTemplateOutlet="changeLink; context: { $implicit: true }" />
+              <ng-container *ngTemplateOutlet="cancelDialog; context: { $implicit: true }" />
+            </div>
           }
-          @case ('Completed') {
-            <section hlmCard class="items-start gap-2 p-5">
-              <h2 class="font-sans text-sm leading-5 font-medium">Thanks for visiting!</h2>
-              <p class="text-xs leading-4 text-muted-foreground">
-                @if (restaurant.settings.value()?.reviewWindowDays; as days) {
-                  Review your visit within {{ days }} days.
-                } @else {
-                  Tell other guests how it was.
-                }
-              </p>
-              <a hlmBtn size="sm" routerLink="/reviews" [queryParams]="{ code: b.code }">
-                <ng-icon name="lucideStar" aria-hidden="true" />
-                Review your visit
-              </a>
-            </section>
-          }
-          @case ('Cancelled') {
-            <section hlmCard class="items-start gap-2 p-5">
-              <h2 class="font-sans text-sm leading-5 font-medium">Booking cancelled</h2>
-              <p class="text-xs leading-4 text-muted-foreground">The table is free again.</p>
-              <a hlmBtn size="sm" variant="outline" routerLink="/book">
-                <ng-icon name="lucideCalendar" aria-hidden="true" />
-                Book again
-              </a>
-            </section>
-          }
-          @case ('NoShow') {
-            <section hlmCard class="gap-2 p-5">
-              <h2 class="font-sans text-sm leading-5 font-medium">Marked as no-show</h2>
-              <p class="text-xs leading-4 text-muted-foreground">
-                We waited, but you did not arrive.
-              </p>
-            </section>
-          }
+        } @else {
+          <app-booking-status-note [booking]="b" />
         }
       </div>
     </div>
@@ -303,36 +261,28 @@
           <ng-icon name="lucideX" aria-hidden="true" />
           Cancel booking
         </button>
-        <hlm-alert-dialog-content
-          *hlmAlertDialogPortal="let ctx"
-          class="gap-5 bg-card shadow-lg ring-border data-[size=default]:max-w-[calc(100vw-2rem)] data-[size=default]:sm:max-w-[27.5rem]"
-        >
-          <hlm-alert-dialog-header class="has-data-[slot=alert-dialog-media]:gap-x-4">
-            <div
-              hlmAlertDialogMedia
-              class="mb-2.5 size-10 rounded-full bg-destructive/10 text-destructive sm:mb-0"
-            >
+        <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+          <hlm-alert-dialog-header>
+            <div hlmAlertDialogMedia>
               <ng-icon name="lucideX" size="20" class="text-[20px]" aria-hidden="true" />
             </div>
-            <h2 hlmAlertDialogTitle class="font-serif text-xl leading-7 font-medium">
-              Cancel your booking?
-            </h2>
+            <h2 hlmAlertDialogTitle>Cancel your booking?</h2>
             <p hlmAlertDialogDescription class="text-pretty">
               <span class="sm:hidden">
                 {{ b.startsAt | date: 'EEE, d MMM' : 'UTC' }} at
                 {{ b.startsAt | date: 'HH:mm' : 'UTC' }} · Table {{ b.tableNumber }} ·
-                {{ guestsLabel(b.guests) }}. The table will go to other guests. This can’t be
+                {{ b.guests | plural: 'guest' }}. The table will go to other guests. This can’t be
                 undone.
               </span>
               <span class="hidden sm:inline">
                 {{ b.startsAt | date: 'EEEE, d MMMM' : 'UTC' }} at
                 {{ b.startsAt | date: 'HH:mm' : 'UTC' }} · Table {{ b.tableNumber }} ·
-                {{ guestsLabel(b.guests) }}. The table will go to other guests, and this can’t be
-                undone. You can always book again.
+                {{ b.guests | plural: 'guest' }}. The table will go to other guests, and this can’t
+                be undone. You can always book again.
               </span>
             </p>
           </hlm-alert-dialog-header>
-          <hlm-alert-dialog-footer class="sm:gap-3">
+          <hlm-alert-dialog-footer>
             <button hlmAlertDialogCancel variant="outline" type="button">Keep booking</button>
             <button
               hlmAlertDialogAction

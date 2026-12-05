@@ -24,7 +24,7 @@
   @if (failed()) {
     <div hlmAlert variant="destructive">
       <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-      <h2 hlmAlertTitle class="font-sans">The menu couldn’t be loaded</h2>
+      <h2 hlmAlertTitle>The menu couldn’t be loaded</h2>
       <p hlmAlertDescription>Reload the page to try again.</p>
     </div>
   } @else if (!loaded()) {
@@ -126,7 +126,7 @@
                     hlmTooltip="Edit dish"
                     [attr.aria-label]="'Edit ' + dish.name"
                     [attr.aria-pressed]="dish.id === selectedId()"
-                    (click)="edit(dish)"
+                    (click)="selectedId.set(dish.id)"
                   >
                     <ng-icon name="lucidePencil" aria-hidden="true" />
                   </button>
@@ -160,7 +160,7 @@
         [categories]="categoryList()"
         [allergens]="allergenList()"
         [preferredCategoryId]="preferredCategoryId()"
-        (saved)="saved()"
+        (saved)="products.reload()"
         (cancelled)="selectedId.set(null)"
       />
     </div>
@@ -168,27 +168,19 @@
 </div>
 
 <hlm-alert-dialog (closed)="deleteTarget.set(null)">
-  <hlm-alert-dialog-content
-    *hlmAlertDialogPortal="let ctx"
-    class="gap-5 bg-card shadow-lg ring-border data-[size=default]:max-w-[calc(100vw-2rem)] data-[size=default]:sm:max-w-[27.5rem]"
-  >
+  <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
     @if (deleteTarget(); as dish) {
-      <hlm-alert-dialog-header class="has-data-[slot=alert-dialog-media]:gap-x-4">
-        <div
-          hlmAlertDialogMedia
-          class="mb-2.5 size-10 rounded-full bg-destructive/10 text-destructive sm:mb-0"
-        >
+      <hlm-alert-dialog-header>
+        <div hlmAlertDialogMedia>
           <ng-icon name="lucideTrash2" size="20" class="text-[20px]" aria-hidden="true" />
         </div>
-        <h2 hlmAlertDialogTitle class="font-serif text-xl leading-7 font-medium">
-          Delete {{ dish.name }}?
-        </h2>
+        <h2 hlmAlertDialogTitle>Delete {{ dish.name }}?</h2>
         <p hlmAlertDialogDescription class="text-pretty">
           The dish will be removed from the menu for good. To hide it for a while, turn off “On
           menu” instead.
         </p>
       </hlm-alert-dialog-header>
-      <hlm-alert-dialog-footer class="sm:gap-3">
+      <hlm-alert-dialog-footer>
         <button hlmAlertDialogCancel variant="outline" type="button">Cancel</button>
         <button
           hlmAlertDialogAction

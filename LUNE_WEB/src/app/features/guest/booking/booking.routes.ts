@@ -2,20 +2,21 @@ import { HttpClient } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import type { BookingResponse, TableAvailability } from '@core/api/api.types';
+import { ERROR_TOAST } from '@core/toast/error-toast';
+import { normalizeBookingCode } from '@shared/booking-code';
 import { toast } from '@spartan-ng/brain/sonner';
 import { firstValueFrom } from 'rxjs';
 import { BookingDraft } from './booking-draft';
-import { ERROR_TOAST } from '@core/toast/error-toast';
 
-const needsTime: CanActivateFn = () => {
-  const draft = inject(BookingDraft);
-  return draft.startsAt() !== null || inject(Router).parseUrl(draft.basePath());
-};
+function needs(step: (draft: BookingDraft) => unknown): CanActivateFn {
+  return () => {
+    const draft = inject(BookingDraft);
+    return step(draft) !== null || inject(Router).parseUrl(draft.basePath());
+  };
+}
 
-const needsTable: CanActivateFn = () => {
-  const draft = inject(BookingDraft);
-  return draft.table() !== null || inject(Router).parseUrl(draft.basePath());
-};
+const needsTime = needs((draft) => draft.startsAt());
+const needsTable = needs((draft) => draft.table());
 
 const newBooking: CanActivateFn = () => {
   const draft = inject(BookingDraft);
@@ -27,7 +28,7 @@ const changeBooking: CanActivateFn = async (route) => {
   const draft = inject(BookingDraft);
   const http = inject(HttpClient);
   const router = inject(Router);
-  const code = String(route.paramMap.get('code') ?? '').toUpperCase();
+  const code = normalizeBookingCode(route.paramMap.get('code'));
   const back = router.createUrlTree(['/my-booking'], { queryParams: { code } });
 
   try {

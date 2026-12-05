@@ -106,7 +106,7 @@ export class HlmMonthYearCalendar<T> {
     buttonVariants({ variant: 'ghost' }),
     'data-[today=true]:bg-muted',
     'data-[selected=true]:bg-primary data-[selected=true]:text-primary-foreground data-[selected=true]:hover:bg-primary data-[selected=true]:hover:text-primary-foreground',
-    'data-[focused=true]:border-ring data-[focused=true]:ring-ring/50 data-[focused=true]:ring-[3px]',
+    'data-[focused=true]:border-ring data-[focused=true]:ring-[3px] data-[focused=true]:ring-ring/50',
     'aria-disabled:pointer-events-none aria-disabled:opacity-50',
     'h-(--cell-size)',
   );
@@ -114,7 +114,7 @@ export class HlmMonthYearCalendar<T> {
   constructor() {
     classes(
       () =>
-        'p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(8)] group/calendar bg-background block in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent',
+        'group/calendar block bg-background p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent',
     );
   }
 }

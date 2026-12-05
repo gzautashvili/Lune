@@ -8,6 +8,6 @@ import { classes } from '@spartan-ng/helm/utils';
 })
 export class HlmSheetFooter {
   constructor() {
-    classes(() => 'gap-2 p-4 mt-auto flex flex-col');
+    classes(() => 'mt-auto flex flex-col gap-2 p-4');
   }
 }

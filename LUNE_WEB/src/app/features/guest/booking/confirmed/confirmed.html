@@ -20,7 +20,7 @@
           }}</span>
           · {{ booking.startsAt | date: 'HH:mm' : 'UTC'
           }}<span class="hidden md:inline"> – {{ booking.endsAt | date: 'HH:mm' : 'UTC' }}</span> ·
-          {{ booking.guests }} {{ booking.guests === 1 ? 'guest' : 'guests' }} · Table
+          {{ booking.guests | plural: 'guest' }} · Table
           {{ booking.tableNumber }}
         </p>
       } @else if (errorMessage(); as message) {
@@ -68,7 +68,7 @@
 
     <div hlmAlert role="note">
       <ng-icon name="lucideInfo" aria-hidden="true" />
-      <h2 hlmAlertTitle class="font-sans">Code sent to your email</h2>
+      <h2 hlmAlertTitle>Code sent to your email</h2>
       <p hlmAlertDescription>
         @if (booking.value()?.guestEmail; as email) {
           <span class="md:hidden">Sent to {{ email }}. Check spam if it isn’t there.</span>

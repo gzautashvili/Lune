@@ -11,7 +11,7 @@
       @if (staff.error()) {
         <div hlmAlert variant="destructive">
           <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-          <h2 hlmAlertTitle class="font-sans">The staff couldn’t be loaded</h2>
+          <h2 hlmAlertTitle>The staff couldn’t be loaded</h2>
           <p hlmAlertDescription>Reload the page to try again.</p>
         </div>
       } @else if (!staff.hasValue()) {
@@ -67,8 +67,7 @@
     <form
       class="staff-aside col-span-4 flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs"
       aria-labelledby="add-host-heading"
-      novalidate
-      (submit)="create($event)"
+      [formRoot]="hostForm"
     >
       <div class="flex flex-col gap-1">
         <h2 id="add-host-heading" class="font-serif text-xl leading-7 font-medium">Add a host</h2>
@@ -80,7 +79,7 @@
       @if (problem(); as problem) {
         <div hlmAlert variant="destructive">
           <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-          <h3 hlmAlertTitle class="font-sans">The account couldn’t be created</h3>
+          <h3 hlmAlertTitle>The account couldn’t be created</h3>
           <p hlmAlertDescription>{{ problem }}</p>
         </div>
       }
@@ -106,11 +105,7 @@
             [formField]="hostForm.fullName"
           />
         </div>
-        @if (hostForm.fullName().touched() && hostForm.fullName().invalid()) {
-          <p id="host-name-error" class="text-xs leading-4 text-destructive">
-            {{ hostForm.fullName().errors()[0].message }}
-          </p>
-        }
+        <app-field-error [field]="hostForm.fullName" id="host-name-error" />
       </div>
 
       <div class="flex flex-col gap-2">
@@ -134,11 +129,7 @@
             [formField]="hostForm.email"
           />
         </div>
-        @if (hostForm.email().touched() && hostForm.email().invalid()) {
-          <p id="host-email-error" class="text-xs leading-4 text-destructive">
-            {{ hostForm.email().errors()[0].message }}
-          </p>
-        }
+        <app-field-error [field]="hostForm.email" id="host-email-error" />
       </div>
 
       <div class="flex flex-col gap-2">
@@ -148,11 +139,7 @@
           describedBy="host-phone-error"
           [formField]="hostForm.phoneNumber"
         />
-        @if (hostForm.phoneNumber().touched() && hostForm.phoneNumber().invalid()) {
-          <p id="host-phone-error" class="text-xs leading-4 text-destructive">
-            {{ hostForm.phoneNumber().errors()[0].message }}
-          </p>
-        }
+        <app-field-error [field]="hostForm.phoneNumber" id="host-phone-error" />
       </div>
 
       <div class="flex flex-col gap-2">
@@ -176,21 +163,11 @@
             [formField]="hostForm.password"
           />
         </div>
-        <p
-          id="host-password-hint"
-          class="text-xs leading-4"
-          [class]="
-            hostForm.password().touched() && hostForm.password().invalid()
-              ? 'text-destructive'
-              : 'text-muted-foreground'
-          "
-        >
-          @if (hostForm.password().touched() && hostForm.password().invalid()) {
-            {{ hostForm.password().errors()[0].message }}
-          } @else {
+        <app-field-error [field]="hostForm.password" id="host-password-hint">
+          <p id="host-password-hint" class="text-xs leading-4 text-muted-foreground">
             At least 8 characters.
-          }
-        </p>
+          </p>
+        </app-field-error>
       </div>
 
       <button hlmBtn type="submit" class="w-full" [disabled]="hostForm().submitting()">

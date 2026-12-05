@@ -20,7 +20,7 @@ export class HlmAlertDialogContent {
   constructor() {
     classes(
       () =>
-        'data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 bg-popover text-popover-foreground ring-foreground/10 gap-6 rounded-xl p-6 ring-1 duration-100 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-lg group/alert-dialog-content grid w-[calc(100vw-2rem)] outline-none',
+        'group/alert-dialog-content grid w-[calc(100vw-2rem)] gap-5 rounded-xl bg-card p-6 text-popover-foreground shadow-lg ring-1 ring-border duration-100 outline-none data-[size=default]:max-w-[calc(100vw-2rem)] data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-[27.5rem] data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
     );
   }
 }

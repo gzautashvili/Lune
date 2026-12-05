@@ -1,15 +1,9 @@
 <div class="page-container flex flex-col gap-6 pt-6 lg:gap-8 lg:py-12">
-  <div class="flex flex-col gap-1 lg:gap-8">
-    <app-booking-stepper [step]="3" />
-    <div class="flex flex-col gap-1 lg:gap-2">
-      <h1 class="text-3xl leading-9 lg:text-[2.5rem] lg:leading-12 lg:tracking-[-0.5px]">
-        Your details
-      </h1>
-      <p class="hidden text-base leading-6 text-muted-foreground lg:block">
-        We send your booking code to this email and use them only for this booking.
-      </p>
-    </div>
-  </div>
+  <app-booking-header [step]="3" heading="Your details">
+    <p class="hidden text-base leading-6 text-muted-foreground lg:block">
+      We send your booking code to this email and use them only for this booking.
+    </p>
+  </app-booking-header>
 
   <div class="grid items-start gap-6 lg:grid-cols-12">
     <form
@@ -21,7 +15,7 @@
       @if (problem(); as problem) {
         <div hlmAlert variant="destructive">
           <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-          <h2 hlmAlertTitle class="font-sans">
+          <h2 hlmAlertTitle>
             @if (problem.status === 409) {
               This table can’t be booked
             } @else {
@@ -91,11 +85,7 @@
               [formField]="detailsForm.guestName"
             />
           </div>
-          @if (detailsForm.guestName().touched() && detailsForm.guestName().invalid()) {
-            <p id="guest-name-error" class="text-xs leading-4 text-destructive">
-              {{ detailsForm.guestName().errors()[0].message }}
-            </p>
-          }
+          <app-field-error [field]="detailsForm.guestName" id="guest-name-error" />
         </div>
 
         <div class="flex flex-col gap-2">
@@ -105,11 +95,7 @@
             describedBy="guest-phone-error"
             [formField]="detailsForm.guestPhone"
           />
-          @if (detailsForm.guestPhone().touched() && detailsForm.guestPhone().invalid()) {
-            <p id="guest-phone-error" class="text-xs leading-4 text-destructive">
-              {{ detailsForm.guestPhone().errors()[0].message }}
-            </p>
-          }
+          <app-field-error [field]="detailsForm.guestPhone" id="guest-phone-error" />
         </div>
 
         <div class="flex flex-col gap-2">
@@ -135,11 +121,7 @@
               [formField]="detailsForm.guestEmail"
             />
           </div>
-          @if (detailsForm.guestEmail().touched() && detailsForm.guestEmail().invalid()) {
-            <p id="guest-email-error" class="text-xs leading-4 text-destructive">
-              {{ detailsForm.guestEmail().errors()[0].message }}
-            </p>
-          }
+          <app-field-error [field]="detailsForm.guestEmail" id="guest-email-error" />
         </div>
 
         <div class="flex flex-col gap-2 sm:col-span-2">
@@ -186,17 +168,7 @@
     </form>
 
     <app-booking-summary class="sticky top-24 hidden lg:col-span-4 lg:block">
-      <button
-        hlmBtn
-        size="lg"
-        type="submit"
-        form="booking-details"
-        class="w-full"
-        [disabled]="detailsForm().submitting()"
-      >
-        <ng-icon name="lucideCircleCheck" aria-hidden="true" />
-        {{ detailsForm().submitting() ? 'Booking…' : 'Confirm booking' }}
-      </button>
+      <ng-container *ngTemplateOutlet="confirmButton; context: { $implicit: true }" />
       <a hlmBtn variant="ghost" class="w-full" routerLink="/book/table">
         <ng-icon name="lucideArrowLeft" aria-hidden="true" />
         Back
@@ -205,6 +177,10 @@
   </div>
 
   <app-booking-bar [text]="barText()">
+    <ng-container *ngTemplateOutlet="confirmButton" />
+  </app-booking-bar>
+
+  <ng-template #confirmButton let-withIcon>
     <button
       hlmBtn
       size="lg"
@@ -213,7 +189,10 @@
       class="w-full"
       [disabled]="detailsForm().submitting()"
     >
+      @if (withIcon) {
+        <ng-icon name="lucideCircleCheck" aria-hidden="true" />
+      }
       {{ detailsForm().submitting() ? 'Booking…' : 'Confirm booking' }}
     </button>
-  </app-booking-bar>
+  </ng-template>
 </div>

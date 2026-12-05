@@ -1,4 +1,4 @@
-<form id="settings-form" class="flex flex-col gap-6" novalidate (submit)="save($event)">
+<form class="flex flex-col gap-6" [formRoot]="settingsForm">
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex flex-col gap-1">
       <h1 class="text-3xl leading-9">Restaurant settings</h1>
@@ -15,7 +15,7 @@
   @if (problem(); as problem) {
     <div hlmAlert variant="destructive">
       <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-      <h2 hlmAlertTitle class="font-sans">The settings couldn’t be saved</h2>
+      <h2 hlmAlertTitle>The settings couldn’t be saved</h2>
       <p hlmAlertDescription>{{ problem }}</p>
     </div>
   }
@@ -23,7 +23,7 @@
   @if (restaurant.settings.error()) {
     <div hlmAlert variant="destructive">
       <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-      <h2 hlmAlertTitle class="font-sans">The settings couldn’t be loaded</h2>
+      <h2 hlmAlertTitle>The settings couldn’t be loaded</h2>
       <p hlmAlertDescription>Reload the page to try again.</p>
     </div>
   } @else if (!restaurant.settings.hasValue()) {
@@ -51,11 +51,7 @@
                 [forceInvalid]="settingsForm.name().touched() && settingsForm.name().invalid()"
                 [formField]="settingsForm.name"
               />
-              @if (settingsForm.name().touched() && settingsForm.name().invalid()) {
-                <p id="settings-name-error" class="text-xs leading-4 text-destructive">
-                  {{ settingsForm.name().errors()[0].message }}
-                </p>
-              }
+              <app-field-error [field]="settingsForm.name" id="settings-name-error" />
             </div>
 
             <div class="flex flex-col gap-2">
@@ -65,11 +61,7 @@
                 describedBy="settings-phone-error"
                 [formField]="settingsForm.phone"
               />
-              @if (settingsForm.phone().touched() && settingsForm.phone().invalid()) {
-                <p id="settings-phone-error" class="text-xs leading-4 text-destructive">
-                  {{ settingsForm.phone().errors()[0].message }}
-                </p>
-              }
+              <app-field-error [field]="settingsForm.phone" id="settings-phone-error" />
             </div>
 
             <div class="col-span-2 flex flex-col gap-2">
@@ -94,11 +86,7 @@
                   [formField]="settingsForm.address"
                 />
               </div>
-              @if (settingsForm.address().touched() && settingsForm.address().invalid()) {
-                <p id="settings-address-error" class="text-xs leading-4 text-destructive">
-                  {{ settingsForm.address().errors()[0].message }}
-                </p>
-              }
+              <app-field-error [field]="settingsForm.address" id="settings-address-error" />
             </div>
 
             <div class="col-span-2 flex flex-col gap-2">
@@ -121,11 +109,7 @@
                   [formField]="settingsForm.email"
                 />
               </div>
-              @if (settingsForm.email().touched() && settingsForm.email().invalid()) {
-                <p id="settings-email-error" class="text-xs leading-4 text-destructive">
-                  {{ settingsForm.email().errors()[0].message }}
-                </p>
-              }
+              <app-field-error [field]="settingsForm.email" id="settings-email-error" />
             </div>
           </div>
         </section>
@@ -141,63 +125,37 @@
             <p class="text-sm text-muted-foreground">The same every day.</p>
           </div>
           <div class="grid grid-cols-2 gap-4">
-            <div class="flex flex-col gap-2">
-              <label hlmLabel for="settings-opens">Opens at</label>
-              <hlm-select
-                class="**:data-[slot=select-trigger]:h-10 **:data-[slot=select-trigger]:px-3"
-                [value]="settingsForm.opensAt().value()"
-                (valueChange)="pickTime('opensAt', $event)"
-              >
-                <hlm-select-trigger
-                  class="w-full"
-                  buttonId="settings-opens"
-                  [class.border-destructive]="settingsForm.opensAt().invalid()"
+            @for (t of timeFields(); track t.key) {
+              @let field = settingsForm[t.key];
+              <div class="flex flex-col gap-2">
+                <label hlmLabel [for]="t.id">{{ t.label }}</label>
+                <hlm-select
+                  class="**:data-[slot=select-trigger]:h-10 **:data-[slot=select-trigger]:px-3"
+                  [value]="field().value()"
+                  (valueChange)="pickTime(t.key, $event)"
                 >
-                  <hlm-select-value />
-                </hlm-select-trigger>
-                <hlm-select-content *hlmSelectPortal class="max-h-72">
-                  @for (time of times(); track time) {
-                    <hlm-select-item [value]="time">{{ time }}</hlm-select-item>
-                  }
-                </hlm-select-content>
-              </hlm-select>
-              @if (settingsForm.opensAt().invalid()) {
-                <p class="text-xs leading-4 text-destructive">
-                  {{ settingsForm.opensAt().errors()[0].message }}
-                </p>
-              } @else {
-                <p class="text-xs leading-4 text-muted-foreground">{{ opensHint() }}</p>
-              }
-            </div>
-
-            <div class="flex flex-col gap-2">
-              <label hlmLabel for="settings-closes">Closes at</label>
-              <hlm-select
-                class="**:data-[slot=select-trigger]:h-10 **:data-[slot=select-trigger]:px-3"
-                [value]="settingsForm.closesAt().value()"
-                (valueChange)="pickTime('closesAt', $event)"
-              >
-                <hlm-select-trigger
-                  class="w-full"
-                  buttonId="settings-closes"
-                  [class.border-destructive]="settingsForm.closesAt().invalid()"
-                >
-                  <hlm-select-value />
-                </hlm-select-trigger>
-                <hlm-select-content *hlmSelectPortal class="max-h-72">
-                  @for (time of times(); track time) {
-                    <hlm-select-item [value]="time">{{ time }}</hlm-select-item>
-                  }
-                </hlm-select-content>
-              </hlm-select>
-              @if (settingsForm.closesAt().invalid()) {
-                <p class="text-xs leading-4 text-destructive">
-                  {{ settingsForm.closesAt().errors()[0].message }}
-                </p>
-              } @else {
-                <p class="text-xs leading-4 text-muted-foreground">Leaves room for one booking</p>
-              }
-            </div>
+                  <hlm-select-trigger
+                    class="w-full"
+                    [buttonId]="t.id"
+                    [class.border-destructive]="field().invalid()"
+                  >
+                    <hlm-select-value />
+                  </hlm-select-trigger>
+                  <hlm-select-content *hlmSelectPortal class="max-h-72">
+                    @for (time of times(); track time) {
+                      <hlm-select-item [value]="time">{{ time }}</hlm-select-item>
+                    }
+                  </hlm-select-content>
+                </hlm-select>
+                @if (field().invalid()) {
+                  <p class="text-xs leading-4 text-destructive">
+                    {{ field().errors()[0].message }}
+                  </p>
+                } @else {
+                  <p class="text-xs leading-4 text-muted-foreground">{{ t.hint }}</p>
+                }
+              </div>
+            }
           </div>
         </section>
 
@@ -222,14 +180,7 @@
                   [forceInvalid]="field().touched() && field().invalid()"
                   [formField]="field"
                 />
-                @if (field().touched() && field().invalid()) {
-                  <p
-                    [id]="'settings-' + f.key + '-error'"
-                    class="text-xs leading-4 text-destructive"
-                  >
-                    {{ field().errors()[0].message }}
-                  </p>
-                }
+                <app-field-error [field]="field" [id]="'settings-' + f.key + '-error'" />
               </div>
             }
           </div>
@@ -245,52 +196,22 @@
             What guests see
           </h2>
           <ul class="flex flex-col gap-3 text-sm">
-            <li class="flex items-center gap-3">
-              <ng-icon
-                name="lucideClock"
-                class="shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-              {{ preview().hours }}
-            </li>
-            <li class="flex items-center gap-3">
-              <ng-icon
-                name="lucideCalendar"
-                class="shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-              {{ preview().tables }}
-            </li>
-            <li class="flex items-center gap-3">
-              <ng-icon
-                name="lucideUsers"
-                class="shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-              {{ preview().guests }}
-            </li>
-            <li class="flex items-center gap-3">
-              <ng-icon
-                name="lucideInfo"
-                class="shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-              {{ preview().ahead }}
-            </li>
-            <li class="flex items-center gap-3">
-              <ng-icon
-                name="lucidePencil"
-                class="shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-              {{ preview().change }}
-            </li>
+            @for (item of preview(); track item.icon) {
+              <li class="flex items-center gap-3">
+                <ng-icon
+                  [name]="item.icon"
+                  class="shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                {{ item.text }}
+              </li>
+            }
           </ul>
         </section>
 
         <div hlmAlert class="border-status-confirmed text-status-confirmed">
           <ng-icon name="lucideInfo" aria-hidden="true" />
-          <h2 hlmAlertTitle class="font-sans">Existing bookings keep their times</h2>
+          <h2 hlmAlertTitle>Existing bookings keep their times</h2>
           <p hlmAlertDescription class="text-status-confirmed">
             A new booking length applies only to new bookings and changes.
           </p>

@@ -9,6 +9,8 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmDialogDescription, HlmDialogTitle } from '@spartan-ng/helm/dialog';
 import { HlmSheetDescription, HlmSheetTitle } from '@spartan-ng/helm/sheet';
 
+type ImageState = 'loading' | 'loaded' | 'failed';
+
 @Component({
   selector: 'app-dish-details',
   imports: [
@@ -38,7 +40,7 @@ import { HlmSheetDescription, HlmSheetTitle } from '@spartan-ng/helm/sheet';
       [class]="isSheet ? 'h-50 rounded-t-xl' : 'w-95 self-stretch'"
     >
       <ng-icon name="lucideUtensils" size="40" class="text-brass" aria-hidden="true" />
-      @if (d.imageUrl && !imageFailed()) {
+      @if (d.imageUrl && image() !== 'failed') {
         <img
           [ngSrc]="d.imageUrl"
           alt=""
@@ -46,11 +48,11 @@ import { HlmSheetDescription, HlmSheetTitle } from '@spartan-ng/helm/sheet';
           ngSrcset="250w, 330w, 500w, 960w"
           [sizes]="isSheet ? '100vw' : '40vw'"
           class="object-cover transition-opacity duration-300 motion-reduce:transition-none"
-          [class.opacity-0]="!imageLoaded()"
-          (load)="imageLoaded.set(true)"
+          [class.opacity-0]="image() !== 'loaded'"
+          (load)="image.set('loaded')"
           [class.rounded-t-xl]="isSheet"
           [class.grayscale]="!d.isAvailable"
-          (error)="imageFailed.set(true)"
+          (error)="image.set('failed')"
         />
       }
       @if (isSheet) {
@@ -149,16 +151,16 @@ import { HlmSheetDescription, HlmSheetTitle } from '@spartan-ng/helm/sheet';
 
     @if (isSheet) {
       <div class="sticky bottom-0 border-t bg-card p-5">
-        <ng-container *ngTemplateOutlet="book; context: { $implicit: 'w-full' }" />
+        <ng-container *ngTemplateOutlet="book" />
       </div>
     }
 
-    <ng-template #book let-width>
+    <ng-template #book>
       <a
         hlmBtn
         routerLink="/book"
         [size]="isSheet ? 'lg' : 'default'"
-        [class]="width ?? ''"
+        [class.w-full]="isSheet"
         (click)="closed.emit()"
       >
         <ng-icon name="lucideCalendar" aria-hidden="true" />
@@ -172,13 +174,9 @@ export class DishDetails {
   readonly layout = input<'dialog' | 'sheet'>('dialog');
   readonly closed = output<void>();
 
-  protected readonly imageFailed = linkedSignal({
+  protected readonly image = linkedSignal({
     source: () => this.dish().imageUrl,
-    computation: () => false,
-  });
-  protected readonly imageLoaded = linkedSignal({
-    source: () => this.dish().imageUrl,
-    computation: () => false,
+    computation: (): ImageState => 'loading',
   });
   protected readonly hasDiet = computed(() => this.dish().isVegetarian || this.dish().isVegan);
 }

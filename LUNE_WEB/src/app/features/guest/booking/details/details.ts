@@ -1,10 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { formatDate } from '@angular/common';
+import { NgTemplateOutlet, formatDate } from '@angular/common';
 import { FormField, email, form, maxLength, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import type { BookingCreatedResponse, CreateBookingRequest, Occasion } from '@core/api/api.types';
-import { type ProblemDetails, problemMessage, toProblemDetails } from '@core/http/problem-details';
+import {
+  type ProblemDetails,
+  problemErrors,
+  problemMessage,
+  toProblemDetails,
+} from '@core/http/problem-details';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowLeft,
@@ -19,12 +24,15 @@ import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmTextarea } from '@spartan-ng/helm/textarea';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
+import { FieldError } from '@shared/field-error/field-error';
 import { PhoneInput } from '@shared/phone-input/phone-input';
 import { validPhone } from '@shared/phone-input/phone';
+import { plural } from '@shared/plural';
 import { firstValueFrom } from 'rxjs';
 import { BookingDraft } from '../booking-draft';
-import { BookingStepper } from '../booking-stepper';
-import { BookingBar, BookingSummary } from '../booking-summary';
+import { BookingBar } from '../booking-bar';
+import { BookingHeader } from '../booking-header';
+import { BookingSummary } from '../booking-summary';
 
 const OCCASIONS: Occasion[] = ['None', 'Birthday', 'Anniversary', 'Business'];
 const NOTE_MAX = 500;
@@ -32,7 +40,9 @@ const NOTE_MAX = 500;
 @Component({
   selector: 'app-details',
   imports: [
+    NgTemplateOutlet,
     PhoneInput,
+    FieldError,
     RouterLink,
     FormField,
     NgIcon,
@@ -42,7 +52,7 @@ const NOTE_MAX = 500;
     HlmLabel,
     HlmTextarea,
     HlmToggleGroupImports,
-    BookingStepper,
+    BookingHeader,
     BookingSummary,
     BookingBar,
   ],
@@ -77,18 +87,15 @@ export default class Details {
   });
 
   protected readonly problem = signal<ProblemDetails | null>(null);
-  protected readonly problemErrors = computed(() =>
-    Object.values(this.problem()?.errors ?? {}).flat(),
-  );
+  protected readonly problemErrors = computed(() => problemErrors(this.problem()));
 
   protected readonly barText = computed(() => {
     const startsAt = this.draft.startsAt();
     const table = this.draft.table();
     if (!startsAt || !table) return '';
-    const guests = this.draft.guests();
     return [
       formatDate(startsAt, 'EEE, d MMM · HH:mm', 'en-US', 'UTC'),
-      `${guests} ${guests === 1 ? 'guest' : 'guests'}`,
+      plural(this.draft.guests(), 'guest'),
       `Table ${table.number}`,
     ].join(' · ');
   });

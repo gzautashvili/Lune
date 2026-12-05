@@ -28,7 +28,7 @@
                   }
                 </div>
                 <p class="text-sm leading-5 text-muted-foreground">
-                  {{ summary.count }} {{ summary.count === 1 ? 'review' : 'reviews' }}
+                  {{ summary.count | plural: 'review' }}
                 </p>
               </div>
             </div>
@@ -40,9 +40,7 @@
                     <span class="block h-full bg-brass" [style.width.%]="row.share"></span>
                   </span>
                   <span class="text-muted-foreground">
-                    <span class="sr-only"
-                      >{{ row.stars }} {{ row.stars === 1 ? 'star' : 'stars' }}:</span
-                    >
+                    <span class="sr-only">{{ row.stars | plural: 'star' }}:</span>
                     {{ row.count }}
                   </span>
                 </li>
@@ -102,7 +100,7 @@
       @if (listError(); as message) {
         <div hlmAlert variant="destructive">
           <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-          <h3 hlmAlertTitle class="font-sans">The reviews couldn’t be loaded</h3>
+          <h3 hlmAlertTitle>The reviews couldn’t be loaded</h3>
           <p hlmAlertDescription>{{ message }}</p>
         </div>
         <button hlmBtn variant="outline" class="self-start" (click)="reviews.reload()">
@@ -128,7 +126,7 @@
                 size="sm"
                 type="button"
                 [disabled]="page() === 1"
-                (click)="goTo(page() - 1)"
+                (click)="page.set(page() - 1)"
               >
                 <ng-icon name="lucideArrowLeft" aria-hidden="true" />
                 Previous
@@ -142,7 +140,7 @@
                 size="sm"
                 type="button"
                 [disabled]="page() === pageCount()"
-                (click)="goTo(page() + 1)"
+                (click)="page.set(page() + 1)"
               >
                 Next
                 <ng-icon name="lucideArrowRight" aria-hidden="true" />

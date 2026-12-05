@@ -7,7 +7,12 @@ import type {
   TableAvailabilityStatus,
   UpdateBookingRequest,
 } from '@core/api/api.types';
-import { type ProblemDetails, problemMessage, toProblemDetails } from '@core/http/problem-details';
+import {
+  type ProblemDetails,
+  errorMessage,
+  problemMessage,
+  toProblemDetails,
+} from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -21,10 +26,12 @@ import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCard } from '@spartan-ng/helm/card';
 import { FloorPlan, canPickTable, guestSpot } from '@shared/floor-plan/floor-plan';
+import { PluralPipe, plural } from '@shared/plural';
 import { firstValueFrom } from 'rxjs';
 import { BookingDraft } from '../booking-draft';
-import { BookingStepper, ChangeEyebrow } from '../booking-stepper';
-import { BookingBar, BookingSummary } from '../booking-summary';
+import { BookingBar } from '../booking-bar';
+import { BookingHeader } from '../booking-header';
+import { BookingSummary } from '../booking-summary';
 
 @Component({
   selector: 'app-table',
@@ -37,8 +44,8 @@ import { BookingBar, BookingSummary } from '../booking-summary';
     HlmButton,
     HlmCard,
     FloorPlan,
-    BookingStepper,
-    ChangeEyebrow,
+    PluralPipe,
+    BookingHeader,
     BookingSummary,
     BookingBar,
   ],
@@ -55,7 +62,7 @@ import { BookingBar, BookingSummary } from '../booking-summary';
 })
 export default class Table {
   protected readonly draft = inject(BookingDraft);
-  private readonly restaurant = inject(RestaurantService);
+  protected readonly restaurant = inject(RestaurantService);
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
 
@@ -78,19 +85,12 @@ export default class Table {
   protected readonly saveProblem = signal<ProblemDetails | null>(null);
   protected readonly problemMessage = problemMessage;
 
-  protected readonly errorMessage = computed(() => {
-    const error = this.tables.error();
-    return error ? problemMessage(toProblemDetails(error)) : null;
-  });
+  protected readonly errorMessage = computed(() => errorMessage(this.tables.error()));
 
   protected readonly spots = computed(() => (this.tables.value() ?? []).map(guestSpot));
 
   protected readonly freeCount = computed(
     () => (this.tables.value() ?? []).filter((table) => canPickTable(table)).length,
-  );
-
-  protected readonly street = computed(
-    () => this.restaurant.addressLines()?.street.replace(/^\d+\s+/, '') ?? null,
   );
 
   protected readonly notOffered = computed(() => {
@@ -100,7 +100,7 @@ export default class Table {
         .filter((table) => table.status === status)
         .map((table) => table.number)
         .sort((a, b) => a - b);
-    const guests = `${this.draft.guests()} ${this.draft.guests() === 1 ? 'guest' : 'guests'}`;
+    const guests = plural(this.draft.guests(), 'guest');
     const reasons = [
       describe(numbersWith('TooSmall'), `too small for ${guests}`),
       describe(numbersWith('TooBig'), 'for bigger groups'),
@@ -126,16 +126,15 @@ export default class Table {
   constructor() {
     effect(() => {
       const tables = this.tables.value();
-      if (!this.draft.original() || this.draft.table() || !tables) return;
-      const yours = tables.find((table) => table.status === 'Yours');
-      if (yours) this.draft.table.set(yours);
-    });
-    effect(() => {
+      if (!tables) return;
       const chosen = this.draft.table();
-      const tables = this.tables.value();
-      if (!chosen || !tables) return;
-      const current = tables.find((table) => table.tableId === chosen.tableId);
-      if (!current || !canPickTable(current)) this.draft.table.set(null);
+      if (chosen) {
+        const current = tables.find((table) => table.tableId === chosen.tableId);
+        if (!current || !canPickTable(current)) this.draft.table.set(null);
+      } else if (this.draft.original()) {
+        const yours = tables.find((table) => table.status === 'Yours');
+        if (yours) this.draft.table.set(yours);
+      }
     });
   }
 

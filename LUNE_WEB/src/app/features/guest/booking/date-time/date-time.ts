@@ -1,19 +1,22 @@
-import { DatePipe, formatDate } from '@angular/common';
+import { DatePipe, NgTemplateOutlet, formatDate } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import type { AvailabilitySlot } from '@core/api/api.types';
-import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { errorMessage } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideArrowRight } from '@ng-icons/lucide';
+import { lucideArrowRight } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCard } from '@spartan-ng/helm/card';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { DatePicker } from '@shared/date-picker/date-picker';
-import { BookingDraft, addDays, dayStart, toUtcIso, utcDate } from '../booking-draft';
-import { BookingStepper, ChangeEyebrow } from '../booking-stepper';
-import { BookingBar, BookingSummary } from '../booking-summary';
+import { PluralPipe, plural } from '@shared/plural';
+import { addDays, dayStart, toUtcIso, utcDate } from '@core/time/utc';
+import { BookingDraft } from '../booking-draft';
+import { BookingBar } from '../booking-bar';
+import { BookingHeader } from '../booking-header';
+import { BookingSummary } from '../booking-summary';
 
 const QUICK_DAYS = 7;
 const DINNER_FROM_HOUR = 16;
@@ -27,18 +30,18 @@ interface SlotGroup {
   selector: 'app-date-time',
   imports: [
     DatePipe,
-    RouterLink,
+    NgTemplateOutlet,
     NgIcon,
     HlmButton,
     HlmCard,
     HlmToggleGroupImports,
     DatePicker,
-    BookingStepper,
-    ChangeEyebrow,
+    PluralPipe,
+    BookingHeader,
     BookingSummary,
     BookingBar,
   ],
-  providers: [provideIcons({ lucideArrowLeft, lucideArrowRight })],
+  providers: [provideIcons({ lucideArrowRight })],
   templateUrl: './date-time.html',
 })
 export default class DateTime {
@@ -104,17 +107,13 @@ export default class DateTime {
     ].filter((group) => group.slots.length > 0);
   });
 
-  protected readonly availabilityError = computed(() => {
-    const error = this.availability.error();
-    return error ? problemMessage(toProblemDetails(error)) : null;
-  });
+  protected readonly availabilityError = computed(() => errorMessage(this.availability.error()));
 
   protected readonly barText = computed(() => {
     const date = formatDate(this.draft.day(), 'EEE, d MMM', 'en-US', 'UTC');
     const startsAt = this.draft.startsAt();
     const time = startsAt ? ` · ${formatDate(startsAt, 'HH:mm', 'en-US', 'UTC')}` : '';
-    const guests = this.draft.guests();
-    return `${date}${time} · ${guests} ${guests === 1 ? 'guest' : 'guests'}`;
+    return `${date}${time} · ${plural(this.draft.guests(), 'guest')}`;
   });
 
   protected selectGuests(value: unknown): void {
@@ -130,8 +129,7 @@ export default class DateTime {
   }
 
   protected pickOtherDate(value: string | null): void {
-    const last = this.lastDate();
-    if (value && value >= this.today && (!last || value <= last)) this.draft.date.set(value);
+    if (value) this.draft.date.set(value);
   }
 
   protected continue(): void {

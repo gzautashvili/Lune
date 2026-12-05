@@ -18,7 +18,7 @@
   @if (tables.error()) {
     <div hlmAlert variant="destructive">
       <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-      <h2 hlmAlertTitle class="font-sans">The tables couldn’t be loaded</h2>
+      <h2 hlmAlertTitle>The tables couldn’t be loaded</h2>
       <p hlmAlertDescription>Reload the page to try again.</p>
     </div>
   } @else if (!tables.hasValue()) {
@@ -56,8 +56,7 @@
         @if (hasPanel()) {
           <form
             class="flex flex-col gap-4"
-            novalidate
-            (submit)="save($event)"
+            [formRoot]="tableForm"
             aria-labelledby="table-form-heading"
           >
             <div class="flex flex-col gap-1">
@@ -87,11 +86,7 @@
                   [forceInvalid]="tableForm.number().touched() && tableForm.number().invalid()"
                   [formField]="tableForm.number"
                 />
-                @if (tableForm.number().touched() && tableForm.number().invalid()) {
-                  <p id="table-number-error" class="text-xs leading-4 text-destructive">
-                    {{ tableForm.number().errors()[0].message }}
-                  </p>
-                }
+                <app-field-error [field]="tableForm.number" id="table-number-error" />
               </div>
               <div class="flex flex-col gap-2">
                 <label hlmLabel for="table-seats">Seats</label>
@@ -104,88 +99,48 @@
                   [forceInvalid]="tableForm.seats().touched() && tableForm.seats().invalid()"
                   [formField]="tableForm.seats"
                 />
-                @if (tableForm.seats().touched() && tableForm.seats().invalid()) {
-                  <p id="table-seats-error" class="text-xs leading-4 text-destructive">
-                    {{ tableForm.seats().errors()[0].message }}
-                  </p>
-                }
+                <app-field-error [field]="tableForm.seats" id="table-seats-error" />
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
-              <div class="flex flex-col gap-2">
-                <label hlmLabel for="table-x">Position X</label>
-                <input
-                  hlmInput
-                  id="table-x"
-                  type="number"
-                  inputmode="numeric"
-                  aria-describedby="table-x-hint"
-                  [forceInvalid]="
-                    tableForm.positionX().touched() && tableForm.positionX().invalid()
-                  "
-                  [formField]="tableForm.positionX"
-                />
-                <p
-                  id="table-x-hint"
-                  class="text-xs leading-4"
-                  [class]="
-                    tableForm.positionX().touched() && tableForm.positionX().invalid()
-                      ? 'text-destructive'
-                      : 'text-muted-foreground'
-                  "
-                >
-                  @if (tableForm.positionX().touched() && tableForm.positionX().invalid()) {
-                    {{ tableForm.positionX().errors()[0].message }}
-                  } @else {
-                    0 – 20
-                  }
-                </p>
-              </div>
-              <div class="flex flex-col gap-2">
-                <label hlmLabel for="table-y">Position Y</label>
-                <input
-                  hlmInput
-                  id="table-y"
-                  type="number"
-                  inputmode="numeric"
-                  aria-describedby="table-y-hint"
-                  [forceInvalid]="
-                    tableForm.positionY().touched() && tableForm.positionY().invalid()
-                  "
-                  [formField]="tableForm.positionY"
-                />
-                <p
-                  id="table-y-hint"
-                  class="text-xs leading-4"
-                  [class]="
-                    tableForm.positionY().touched() && tableForm.positionY().invalid()
-                      ? 'text-destructive'
-                      : 'text-muted-foreground'
-                  "
-                >
-                  @if (tableForm.positionY().touched() && tableForm.positionY().invalid()) {
-                    {{ tableForm.positionY().errors()[0].message }}
-                  } @else {
-                    0 – 20
-                  }
-                </p>
-              </div>
+              @for (position of positions; track position.key) {
+                @let field = tableForm[position.key];
+                <div class="flex flex-col gap-2">
+                  <label hlmLabel [for]="position.id">{{ position.label }}</label>
+                  <input
+                    hlmInput
+                    type="number"
+                    inputmode="numeric"
+                    [id]="position.id"
+                    [attr.aria-describedby]="position.id + '-hint'"
+                    [forceInvalid]="field().touched() && field().invalid()"
+                    [formField]="field"
+                  />
+                  <app-field-error [field]="field" [id]="position.id + '-hint'">
+                    <p [id]="position.id + '-hint'" class="text-xs leading-4 text-muted-foreground">
+                      0 – 20
+                    </p>
+                  </app-field-error>
+                </div>
+              }
             </div>
 
-            <div class="flex items-center gap-2">
-              <hlm-switch
-                inputId="table-active"
-                [checked]="tableForm.isActive().value()"
-                (checkedChange)="setActive($event)"
-              />
-              <label hlmLabel for="table-active">Open for bookings</label>
-            </div>
+            @if (!isNew()) {
+              <div class="flex items-center gap-2">
+                <hlm-switch
+                  inputId="table-active"
+                  [checked]="tableForm.isActive().value()"
+                  (checkedChange)="setActive($event)"
+                />
+                <label hlmLabel for="table-active">Open for bookings</label>
+              </div>
+            }
 
             @if (problem(); as problem) {
               <div hlmAlert variant="destructive">
                 <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-                <h3 hlmAlertTitle class="font-sans">Can’t save</h3>
+                <h3 hlmAlertTitle>Can’t save</h3>
                 <p hlmAlertDescription>{{ problem }}</p>
               </div>
             }
@@ -209,7 +164,7 @@
 
         <div hlmAlert class="border-status-confirmed text-status-confirmed">
           <ng-icon name="lucideInfo" aria-hidden="true" />
-          <h3 hlmAlertTitle class="font-sans">Tables are never deleted</h3>
+          <h3 hlmAlertTitle>Tables are never deleted</h3>
           <p hlmAlertDescription class="text-status-confirmed">
             Close a table instead. Past bookings keep their table.
           </p>

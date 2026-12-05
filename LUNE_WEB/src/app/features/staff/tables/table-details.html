@@ -34,8 +34,7 @@
         </h3>
         <p class="text-sm font-medium">
           @if (row.next; as next) {
-            {{ hhmm(next.startsAt) }} · {{ next.guestName }} · {{ next.guests }}
-            {{ next.guests === 1 ? 'guest' : 'guests' }}
+            {{ hhmm(next.startsAt) }} · {{ next.guestName }} · {{ next.guests | plural: 'guest' }}
           } @else {
             Nothing else booked today
           }
@@ -90,7 +89,7 @@
               type="button"
               class="w-full"
               [disabled]="pending()"
-              (click)="edit(b)"
+              (click)="editTarget.set(b)"
             >
               <ng-icon name="lucidePencil" aria-hidden="true" />
               Edit booking
@@ -120,7 +119,7 @@
   }
 </section>
 
-<hlm-dialog #editDialog (closed)="editTarget.set(null)">
+<hlm-dialog [state]="editTarget() ? 'open' : 'closed'" (closed)="editTarget.set(null)">
   <hlm-dialog-content
     *hlmDialogPortal="let ctx"
     class="block bg-card shadow-lg ring-border sm:max-w-[32.5rem]"

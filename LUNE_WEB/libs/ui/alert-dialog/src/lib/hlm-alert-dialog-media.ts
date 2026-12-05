@@ -10,7 +10,7 @@ export class HlmAlertDialogMedia {
   constructor() {
     classes(
       () =>
-        "bg-muted mb-2 inline-flex size-16 items-center justify-center rounded-md sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[ng-icon:not([class*='text-'])]:text-[length:--spacing(8)]",
+        "mb-2.5 inline-flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive sm:mb-0 sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[ng-icon:not([class*='text-'])]:text-[length:--spacing(8)]",
     );
   }
 }

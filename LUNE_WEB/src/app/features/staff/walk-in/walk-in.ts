@@ -22,13 +22,23 @@ import { PhoneInput } from '@shared/phone-input/phone-input';
 import { validPhone } from '@shared/phone-input/phone';
 import { firstValueFrom } from 'rxjs';
 import type { BookingCreatedResponse, CreateWalkInRequest } from '@core/api/api.types';
-import { type ProblemDetails, problemMessage, toProblemDetails } from '@core/http/problem-details';
+import {
+  type ProblemDetails,
+  problemErrors,
+  problemMessage,
+  toProblemDetails,
+} from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
-import { FloorPlan, type FloorPlanSpot } from '@shared/floor-plan/floor-plan';
+import { hhmm } from '@core/time/utc';
+import { FieldError } from '@shared/field-error/field-error';
+import type { FloorPlanSpot } from '@shared/floor-plan/floor-plan';
+import { PluralPipe } from '@shared/plural';
 import { RoomLegend } from '../room-legend';
-import { RoomNow, hhmm } from '../room-now';
+import { RoomNow, spotBase } from '../room-now';
+import { RoomPanel } from '../room-panel';
 
 const NOTE_MAX = 500;
+const DEFAULT_GUESTS = 2;
 const EMPTY_DETAILS = { guestName: '', guestPhone: '', note: '' };
 
 @Component({
@@ -44,8 +54,10 @@ const EMPTY_DETAILS = { guestName: '', guestPhone: '', note: '' };
     HlmLabel,
     HlmSeparator,
     HlmTextarea,
-    FloorPlan,
+    FieldError,
+    PluralPipe,
     RoomLegend,
+    RoomPanel,
   ],
   providers: [
     RoomNow,
@@ -69,7 +81,7 @@ export default class WalkIn {
 
   protected readonly noteMax = NOTE_MAX;
 
-  protected readonly guests = signal(2);
+  protected readonly guests = signal(DEFAULT_GUESTS);
   protected readonly maxGuests = computed(
     () => this.restaurant.settings.value()?.maxGuests ?? this.guests(),
   );
@@ -77,13 +89,7 @@ export default class WalkIn {
   protected readonly spots = computed(() => {
     const guests = this.guests();
     return this.room.rows().map(({ table, seated, upcoming }): FloorPlanSpot => {
-      const base = {
-        tableId: table.id,
-        number: table.number,
-        seats: table.seats,
-        positionX: table.positionX,
-        positionY: table.positionY,
-      };
+      const base = spotBase(table);
       if (!table.isActive) {
         return { ...base, look: 'unavailable', state: 'closed', pickable: false };
       }
@@ -141,9 +147,7 @@ export default class WalkIn {
   });
 
   protected readonly problem = signal<ProblemDetails | null>(null);
-  protected readonly problemErrors = computed(() =>
-    Object.values(this.problem()?.errors ?? {}).flat(),
-  );
+  protected readonly problemErrors = computed(() => problemErrors(this.problem()));
   protected readonly problemMessage = problemMessage;
 
   protected changeGuests(step: number): void {
@@ -174,7 +178,7 @@ export default class WalkIn {
         );
         toast.success(`${request.guestName} is seated at Table ${table.number}.`);
         this.walkInForm().reset({ ...EMPTY_DETAILS });
-        this.guests.set(2);
+        this.guests.set(DEFAULT_GUESTS);
       } catch (e) {
         this.problem.set(toProblemDetails(e));
       }

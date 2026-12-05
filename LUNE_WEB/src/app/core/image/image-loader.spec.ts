@@ -14,10 +14,10 @@ describe('luneImageLoader', () => {
   });
 
   it('serves resized WebP copies of local images', () => {
-    expect(luneImageLoader({ src: 'images/hero-dining-room.jpg', width: 640 })).toBe(
+    expect(luneImageLoader({ src: 'images/hero-dining-room.webp', width: 640 })).toBe(
       'images/hero-dining-room-960.webp',
     );
-    expect(luneImageLoader({ src: 'images/hero-dining-room.jpg', width: 2400 })).toBe(
+    expect(luneImageLoader({ src: 'images/hero-dining-room.webp', width: 2400 })).toBe(
       'images/hero-dining-room-1200.webp',
     );
   });

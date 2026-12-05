@@ -64,9 +64,5 @@ export class GuestLayout {
     { path: '/my-booking', label: 'My booking', icon: 'lucideTicket' },
   ];
 
-  protected readonly links = [
-    { path: '/menu', label: 'Menu' },
-    { path: '/reviews', label: 'Reviews' },
-    { path: '/my-booking', label: 'My booking' },
-  ];
+  protected readonly links = this.phoneLinks.slice(1);
 }

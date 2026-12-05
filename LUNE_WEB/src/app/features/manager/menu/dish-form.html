@@ -1,8 +1,7 @@
 <form
   class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-xs"
   aria-labelledby="dish-form-heading"
-  novalidate
-  (submit)="save($event)"
+  [formRoot]="dishForm"
 >
   <div class="flex flex-col gap-1">
     <h2 id="dish-form-heading" class="font-serif text-xl leading-7 font-medium">
@@ -16,7 +15,7 @@
   @if (problem(); as problem) {
     <div hlmAlert variant="destructive">
       <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-      <h3 hlmAlertTitle class="font-sans">The dish couldn’t be saved</h3>
+      <h3 hlmAlertTitle>The dish couldn’t be saved</h3>
       <p hlmAlertDescription>{{ problem }}</p>
     </div>
   }
@@ -70,11 +69,7 @@
         [formField]="dishForm.imageUrl"
       />
     </div>
-    @if (dishForm.imageUrl().touched() && dishForm.imageUrl().invalid()) {
-      <p id="dish-image-error" class="text-xs leading-4 text-destructive">
-        {{ dishForm.imageUrl().errors()[0].message }}
-      </p>
-    }
+    <app-field-error [field]="dishForm.imageUrl" id="dish-image-error" />
   </div>
 
   <div class="flex flex-col gap-2">
@@ -89,11 +84,7 @@
       [forceInvalid]="dishForm.name().touched() && dishForm.name().invalid()"
       [formField]="dishForm.name"
     />
-    @if (dishForm.name().touched() && dishForm.name().invalid()) {
-      <p id="dish-name-error" class="text-xs leading-4 text-destructive">
-        {{ dishForm.name().errors()[0].message }}
-      </p>
-    }
+    <app-field-error [field]="dishForm.name" id="dish-name-error" />
   </div>
 
   <div class="grid grid-cols-2 gap-3">
@@ -110,11 +101,7 @@
         [forceInvalid]="dishForm.price().touched() && dishForm.price().invalid()"
         [formField]="dishForm.price"
       />
-      @if (dishForm.price().touched() && dishForm.price().invalid()) {
-        <p id="dish-price-error" class="text-xs leading-4 text-destructive">
-          {{ dishForm.price().errors()[0].message }}
-        </p>
-      }
+      <app-field-error [field]="dishForm.price" id="dish-price-error" />
     </div>
 
     <div class="flex min-w-0 flex-col gap-2">
@@ -160,11 +147,7 @@
       [forceInvalid]="dishForm.description().touched() && dishForm.description().invalid()"
       [formField]="dishForm.description"
     ></textarea>
-    @if (dishForm.description().touched() && dishForm.description().invalid()) {
-      <p id="dish-description-error" class="text-xs leading-4 text-destructive">
-        {{ dishForm.description().errors()[0].message }}
-      </p>
-    }
+    <app-field-error [field]="dishForm.description" id="dish-description-error" />
   </div>
 
   <fieldset class="flex flex-col gap-2">
@@ -211,14 +194,16 @@
     </hlm-toggle-group>
   </div>
 
-  <div class="flex items-center gap-2">
-    <hlm-switch
-      inputId="dish-available"
-      [checked]="dishForm.isAvailable().value()"
-      (checkedChange)="setAvailable($event)"
-    />
-    <label hlmLabel for="dish-available">Available today</label>
-  </div>
+  @if (dish()) {
+    <div class="flex items-center gap-2">
+      <hlm-switch
+        inputId="dish-available"
+        [checked]="dishForm.isAvailable().value()"
+        (checkedChange)="setAvailable($event)"
+      />
+      <label hlmLabel for="dish-available">Available today</label>
+    </div>
+  }
 
   <div class="flex justify-end gap-2">
     <button hlmBtn variant="ghost" type="button" (click)="cancel()">Cancel</button>

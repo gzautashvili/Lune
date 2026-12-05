@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, debounced, linkedSignal, signal } from '@angular/core';
 import type { AllergenResponse, CategoryResponse, ProductResponse } from '@core/api/api.types';
-import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { errorMessage } from '@core/http/problem-details';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideSearch, lucideSearchX, lucideSettings2 } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -17,6 +17,7 @@ import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { DishCard } from '@shared/dish-card/dish-card';
 import { DishCardSkeleton } from '@shared/dish-card/dish-card-skeleton';
 import { EmptyState } from '@shared/empty-state/empty-state';
+import { PluralPipe } from '@shared/plural';
 import { DishDetailsOverlay } from '@shared/dish-details/dish-details-overlay';
 
 const ALL = 'all';
@@ -44,6 +45,7 @@ interface MenuSection {
     DishCardSkeleton,
     DishDetailsOverlay,
     EmptyState,
+    PluralPipe,
   ],
   providers: [provideIcons({ lucideSearch, lucideSearchX, lucideSettings2 })],
   templateUrl: './menu.html',
@@ -81,16 +83,18 @@ export default class Menu {
     },
   );
 
-  protected readonly eagerDishIds = linkedSignal<ProductResponse[] | null, ReadonlySet<string>>({
+  protected readonly firstLoadEagerDishIds = linkedSignal<
+    ProductResponse[] | null,
+    ReadonlySet<string>
+  >({
     source: this.dishes,
     computation: (dishes, previous) =>
       previous?.value.size ? previous.value : new Set((dishes ?? []).slice(0, 6).map((d) => d.id)),
   });
 
-  protected readonly errorMessage = computed(() => {
-    const error = this.products.error() ?? this.categories.error();
-    return error ? problemMessage(toProblemDetails(error)) : null;
-  });
+  protected readonly errorMessage = computed(() =>
+    errorMessage(this.products.error() ?? this.categories.error()),
+  );
 
   protected readonly countByCategory = computed(() => {
     const counts = new Map<string, number>();
@@ -146,9 +150,5 @@ export default class Menu {
     this.vegan.set(false);
     this.excludedAllergenIds.set([]);
     this.category.set(ALL);
-  }
-
-  protected dishesLabel(count: number): string {
-    return `${count} ${count === 1 ? 'dish' : 'dishes'}`;
   }
 }

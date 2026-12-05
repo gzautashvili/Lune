@@ -1,19 +1,17 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
-import { FormField, form, pattern, required, submit } from '@angular/forms/signals';
+import { FormField, form, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import type { BookingResponse } from '@core/api/api.types';
-import { problemMessage, toProblemDetails } from '@core/http/problem-details';
+import { errorMessage } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
-  lucideCalendar,
   lucideCircleAlert,
   lucideCircleCheck,
   lucideInfo,
   lucidePencil,
-  lucideStar,
   lucideTicket,
   lucideX,
 } from '@ng-icons/lucide';
@@ -25,10 +23,13 @@ import { HlmCard } from '@spartan-ng/helm/card';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmSeparator } from '@spartan-ng/helm/separator';
-import { BOOKING_CODE_PATTERN } from '@shared/booking-code';
+import { BOOKING_CODE_PATTERN, normalizeBookingCode, validBookingCode } from '@shared/booking-code';
 import { EmptyState } from '@shared/empty-state/empty-state';
+import { FieldError } from '@shared/field-error/field-error';
+import { PluralPipe } from '@shared/plural';
 import { StatusBadge } from '@shared/status-badge/status-badge';
 import { firstValueFrom } from 'rxjs';
+import { BookingStatusNote } from './booking-status-note';
 
 @Component({
   selector: 'app-my-booking',
@@ -47,15 +48,16 @@ import { firstValueFrom } from 'rxjs';
     HlmSeparator,
     StatusBadge,
     EmptyState,
+    FieldError,
+    PluralPipe,
+    BookingStatusNote,
   ],
   providers: [
     provideIcons({
-      lucideCalendar,
       lucideCircleAlert,
       lucideCircleCheck,
       lucideInfo,
       lucidePencil,
-      lucideStar,
       lucideTicket,
       lucideX,
     }),
@@ -70,15 +72,12 @@ export default class MyBooking {
   readonly code = input<string>();
 
   private readonly normalizedCode = computed(() => {
-    const code = this.code()?.trim().toUpperCase() ?? '';
+    const code = normalizeBookingCode(this.code());
     return BOOKING_CODE_PATTERN.test(code) ? code : null;
   });
 
   private readonly findModel = linkedSignal(() => ({ code: this.code() ?? '' }));
-  protected readonly findForm = form(this.findModel, (path) => {
-    required(path.code, { message: 'Enter your booking code.' });
-    pattern(path.code, BOOKING_CODE_PATTERN, { message: 'Booking codes look like LN-G5FW.' });
-  });
+  protected readonly findForm = form(this.findModel, (path) => validBookingCode(path.code));
 
   protected readonly booking = httpResource<BookingResponse>(() => {
     const code = this.normalizedCode();
@@ -86,25 +85,20 @@ export default class MyBooking {
   });
 
   protected readonly notFound = computed(() => {
+    const code = this.normalizedCode();
+    if (!code) return normalizeBookingCode(this.code()) || null;
     const error = this.booking.error();
-    return error instanceof HttpErrorResponse && error.status === 404
-      ? this.normalizedCode()
-      : null;
+    return error instanceof HttpErrorResponse && error.status === 404 ? code : null;
   });
 
   protected readonly showNotFoundHint = computed(
     () =>
-      this.notFound() !== null && this.findModel().code.trim().toUpperCase() === this.notFound(),
+      this.notFound() !== null && normalizeBookingCode(this.findModel().code) === this.notFound(),
   );
 
-  protected readonly loadError = computed(() => {
-    const error = this.booking.error();
-    if (!error || this.notFound()) return null;
-    return {
-      title: 'The booking couldn’t be loaded',
-      message: problemMessage(toProblemDetails(error)),
-    };
-  });
+  protected readonly loadError = computed(() =>
+    this.notFound() ? null : errorMessage(this.booking.error()),
+  );
 
   protected readonly deadline = computed(() => {
     const booking = this.booking.value();
@@ -131,7 +125,7 @@ export default class MyBooking {
   protected async find(event: Event): Promise<void> {
     event.preventDefault();
     await submit(this.findForm, async (f) => {
-      const code = f().value().code.trim().toUpperCase();
+      const code = normalizeBookingCode(f().value().code);
       this.changed.set(false);
       await this.router.navigate([], { queryParams: { code } });
       return undefined;
@@ -148,19 +142,13 @@ export default class MyBooking {
       await firstValueFrom(
         this.http.post(`/api/bookings/code/${encodeURIComponent(booking.code)}/cancel`, null),
       );
-      close();
       toast.success('Your booking is cancelled.');
-      this.booking.reload();
     } catch (e) {
-      close();
-      this.cancelError.set(problemMessage(toProblemDetails(e)));
-      this.booking.reload();
+      this.cancelError.set(errorMessage(e));
     } finally {
+      close();
+      this.booking.reload();
       this.cancelling.set(false);
     }
-  }
-
-  protected guestsLabel(guests: number): string {
-    return `${guests} ${guests === 1 ? 'guest' : 'guests'}`;
   }
 }

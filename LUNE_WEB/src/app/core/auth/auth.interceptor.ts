@@ -10,7 +10,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(request).pipe(
     catchError((error: unknown) => {
-      if (token && error instanceof HttpErrorResponse && error.status === 401) {
+      if (auth.user() && error instanceof HttpErrorResponse && error.status === 401) {
         auth.logout();
       }
       return throwError(() => error);

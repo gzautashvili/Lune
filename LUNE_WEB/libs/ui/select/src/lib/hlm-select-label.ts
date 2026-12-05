@@ -10,6 +10,6 @@ import { classes } from '@spartan-ng/helm/utils';
 })
 export class HlmSelectLabel {
   constructor() {
-    classes(() => 'text-muted-foreground px-2 py-1.5 text-xs flex');
+    classes(() => 'flex px-2 py-1.5 text-xs text-muted-foreground');
   }
 }

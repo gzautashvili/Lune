@@ -14,11 +14,14 @@ Lune/
 
 Each project has its own `CLAUDE.md` with its commands, structure and conventions. This file covers only what connects them.
 
-Designs are in Figma: https://www.figma.com/design/8rdwmNE3G0lxqQYIUH1DPA. It has 4 pages:
+Designs are in Figma: https://www.figma.com/design/8rdwmNE3G0lxqQYIUH1DPA. It has 5 pages:
+- Cover: the file cover.
 - Design system: tokens and components.
-- Guest — desktop & phone: desktop screens with the phone version of each one under it.
+- Guest — desktop & phone: each screen shows desktop on the left and phone on the right.
 - Host
 - Manager
+
+Each page starts with a "Read me" block. Every flow or screen has its own numbered section (`3 · Book a table`). Screens in a section go left to right in flow order, with their URL under the name. The other states of a screen (loading, empty, dialogs, errors) sit under it, labelled STATES.
 
 ## Run everything locally
 

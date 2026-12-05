@@ -20,7 +20,7 @@
           routerLinkActive="bg-accent font-medium text-foreground"
           ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="link.path === '/staff' ? exactPath : subPath"
-          class="flex h-9 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          class="staff-nav-item text-muted-foreground"
         >
           <ng-icon [name]="link.icon" aria-hidden="true" />
           {{ link.label }}
@@ -42,11 +42,7 @@
       </div>
     </div>
     <hlm-dialog>
-      <button
-        hlmDialogTrigger
-        type="button"
-        class="flex h-9 w-full items-center gap-3 rounded-md px-3 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
+      <button hlmDialogTrigger type="button" class="staff-nav-item w-full text-muted-foreground">
         <ng-icon name="lucideLock" aria-hidden="true" />
         Change password
       </button>
@@ -58,11 +54,7 @@
         <app-change-password-form (done)="ctx.close()" />
       </hlm-dialog-content>
     </hlm-dialog>
-    <button
-      type="button"
-      class="flex h-9 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-      (click)="auth.logout()"
-    >
+    <button type="button" class="staff-nav-item text-muted-foreground" (click)="auth.logout()">
       <ng-icon name="lucideLogOut" aria-hidden="true" />
       Log out
     </button>

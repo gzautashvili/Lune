@@ -12,7 +12,7 @@ export class HlmDialogDescription {
   constructor() {
     classes(
       () =>
-        'text-muted-foreground *:[a]:hover:text-foreground text-sm *:[a]:underline *:[a]:underline-offset-3',
+        'text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground',
     );
   }
 }

@@ -10,7 +10,7 @@
     <h1 class="text-3xl leading-9">Categories</h1>
     <p class="text-sm text-muted-foreground">
       @if (loaded()) {
-        {{ order().length }} {{ order().length === 1 ? 'category' : 'categories' }} ·
+        {{ order().length | plural: 'category' : 'categories' }} ·
       }
       guests see the menu in this order
     </p>
@@ -19,7 +19,7 @@
   @if (failed()) {
     <div hlmAlert variant="destructive">
       <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-      <h2 hlmAlertTitle class="font-sans">The categories couldn’t be loaded</h2>
+      <h2 hlmAlertTitle>The categories couldn’t be loaded</h2>
       <p hlmAlertDescription>Reload the page to try again.</p>
     </div>
   } @else if (!loaded()) {
@@ -46,6 +46,7 @@
                 class="h-12 rounded-md border border-dashed border-input bg-muted"
               ></div>
               <button
+                #handle
                 cdkDragHandle
                 type="button"
                 class="flex h-8 w-6 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
@@ -145,8 +146,7 @@
       <form
         class="staff-aside col-span-4 flex flex-col gap-4 rounded-xl border bg-card p-6"
         aria-labelledby="add-category-heading"
-        novalidate
-        (submit)="add($event)"
+        [formRoot]="addForm"
       >
         <h2 id="add-category-heading" class="font-serif text-xl leading-7 font-medium">
           Add category
@@ -159,24 +159,21 @@
             type="text"
             placeholder="e.g. Cheese"
             aria-describedby="category-name-error"
-            [forceInvalid]="!!addError()"
-            [value]="newName()"
-            (input)="onNewName($event)"
+            [forceInvalid]="addForm.name().touched() && addForm.name().invalid()"
+            [formField]="addForm.name"
           />
-          @if (addError(); as error) {
-            <p id="category-name-error" class="text-xs leading-4 text-destructive">{{ error }}</p>
-          }
+          <app-field-error [field]="addForm.name" id="category-name-error" />
         </div>
-        <button hlmBtn type="submit" class="w-full" [disabled]="adding()">
+        <button hlmBtn type="submit" class="w-full" [disabled]="addForm().submitting()">
           <ng-icon name="lucidePlus" aria-hidden="true" />
-          {{ adding() ? 'Adding…' : 'Add category' }}
+          {{ addForm().submitting() ? 'Adding…' : 'Add category' }}
         </button>
         <p class="text-xs leading-4 text-muted-foreground">
           New categories go to the end of the list. Drag a row by its handle to change the order.
         </p>
         <div hlmAlert>
           <ng-icon name="lucideInfo" aria-hidden="true" />
-          <h3 hlmAlertTitle class="font-sans">Deleting a category</h3>
+          <h3 hlmAlertTitle>Deleting a category</h3>
           <p id="delete-rule" hlmAlertDescription>
             Only empty categories can be deleted. Move or delete their dishes on the Menu page
             first.
@@ -188,26 +185,18 @@
 </div>
 
 <hlm-alert-dialog (closed)="deleteTarget.set(null)">
-  <hlm-alert-dialog-content
-    *hlmAlertDialogPortal="let ctx"
-    class="gap-5 bg-card shadow-lg ring-border data-[size=default]:max-w-[calc(100vw-2rem)] data-[size=default]:sm:max-w-[27.5rem]"
-  >
+  <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
     @if (deleteTarget(); as category) {
-      <hlm-alert-dialog-header class="has-data-[slot=alert-dialog-media]:gap-x-4">
-        <div
-          hlmAlertDialogMedia
-          class="mb-2.5 size-10 rounded-full bg-destructive/10 text-destructive sm:mb-0"
-        >
+      <hlm-alert-dialog-header>
+        <div hlmAlertDialogMedia>
           <ng-icon name="lucideTrash2" size="20" class="text-[20px]" aria-hidden="true" />
         </div>
-        <h2 hlmAlertDialogTitle class="font-serif text-xl leading-7 font-medium">
-          Delete {{ category.name }}?
-        </h2>
+        <h2 hlmAlertDialogTitle>Delete {{ category.name }}?</h2>
         <p hlmAlertDialogDescription class="text-pretty">
           It has no dishes. Guests won’t see it on the menu any more.
         </p>
       </hlm-alert-dialog-header>
-      <hlm-alert-dialog-footer class="sm:gap-3">
+      <hlm-alert-dialog-footer>
         <button hlmAlertDialogCancel variant="outline" type="button">Cancel</button>
         <button
           hlmAlertDialogAction

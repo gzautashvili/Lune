@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  booleanAttribute,
   computed,
   inject,
   input,
@@ -53,7 +54,7 @@ export function guestSpot(table: TableAvailability): FloorPlanSpot {
 }
 
 const ROOM_WIDTH = 756;
-const CELL = 36;
+export const CELL = 36;
 const FLOOR_TOP = 36;
 const MIN_SCALE = 0.6;
 
@@ -231,7 +232,7 @@ const PLANTS = [344, 496, 706];
               />
             </button>
             @if (table.tag; as tag) {
-              @let size = sizeOf(table);
+              @let size = tableSize(table.seats);
               <div
                 class="pointer-events-none absolute"
                 aria-hidden="true"
@@ -273,8 +274,8 @@ export class FloorPlan {
   readonly ariaLabel = input('Tables');
   readonly selectedState = input('your table');
   readonly selection = input<'fill' | 'ring'>('fill');
-  readonly grid = input(false);
-  readonly draggable = input(false);
+  readonly grid = input(false, { transform: booleanAttribute });
+  readonly draggable = input(false, { transform: booleanAttribute });
   readonly tableMove = output<FloorPlanMove>();
 
   private drag: {
@@ -291,6 +292,7 @@ export class FloorPlan {
   protected readonly windows = WINDOWS;
   protected readonly plants = PLANTS;
   protected readonly tagTones = TAG_TONES;
+  protected readonly tableSize = tableSize;
 
   private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
   private readonly viewportWidth = signal(ROOM_WIDTH);
@@ -324,10 +326,6 @@ export class FloorPlan {
   protected tableTop(table: FloorPlanSpot): number {
     const roundOffset = table.seats <= 2 ? 8 : 0;
     return FLOOR_TOP + table.positionY * CELL + roundOffset;
-  }
-
-  protected sizeOf(table: FloorPlanSpot): { width: number; height: number } {
-    return tableSize(table.seats);
   }
 
   protected tableLabel(table: FloorPlanSpot, selected: boolean): string {

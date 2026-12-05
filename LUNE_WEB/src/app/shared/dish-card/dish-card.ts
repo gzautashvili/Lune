@@ -6,6 +6,8 @@ import { lucideUtensils } from '@ng-icons/lucide';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmCard } from '@spartan-ng/helm/card';
 
+type ImageState = 'loading' | 'loaded' | 'failed';
+
 @Component({
   selector: 'app-dish-card',
   imports: [NgOptimizedImage, CurrencyPipe, NgIcon, HlmCard, HlmBadge],
@@ -19,7 +21,7 @@ import { HlmCard } from '@spartan-ng/helm/card';
     >
       <div class="relative flex h-45 items-center justify-center bg-muted">
         <ng-icon name="lucideUtensils" size="24" class="text-brass" aria-hidden="true" />
-        @if (dish().imageUrl && !imageFailed()) {
+        @if (dish().imageUrl && image() !== 'failed') {
           <img
             [ngSrc]="dish().imageUrl"
             alt=""
@@ -28,10 +30,10 @@ import { HlmCard } from '@spartan-ng/helm/card';
             ngSrcset="250w, 330w, 500w, 960w"
             sizes="(min-width: 1280px) 27vw, (min-width: 640px) 50vw, 100vw"
             class="object-cover transition-opacity duration-300 motion-reduce:transition-none"
-            [class.opacity-0]="!imageLoaded()"
+            [class.opacity-0]="image() !== 'loaded'"
             [class.grayscale]="!dish().isAvailable"
-            (load)="imageLoaded.set(true)"
-            (error)="imageFailed.set(true)"
+            (load)="image.set('loaded')"
+            (error)="image.set('failed')"
           />
         }
       </div>
@@ -88,13 +90,9 @@ export class DishCard {
   readonly priority = input(false, { transform: booleanAttribute });
   readonly opened = output<void>();
 
-  protected readonly imageFailed = linkedSignal({
+  protected readonly image = linkedSignal({
     source: () => this.dish().imageUrl,
-    computation: () => false,
-  });
-  protected readonly imageLoaded = linkedSignal({
-    source: () => this.dish().imageUrl,
-    computation: () => false,
+    computation: (): ImageState => 'loading',
   });
 
   protected readonly hasTags = computed(() => {

@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Service, computed } from '@angular/core';
 import type { SettingsResponse } from '@core/api/api.types';
+import { plural } from '@shared/plural';
 
 @Service()
 export class RestaurantService {
@@ -20,9 +21,11 @@ export class RestaurantService {
       : { street: address.slice(0, comma), city: address.slice(comma + 2) };
   });
 
+  readonly street = computed(() => this.addressLines()?.street.replace(/^\d+\s+/, '') ?? null);
+
   readonly displayPhone = computed(() => {
     const phone = this.settings.value()?.phone;
-    return phone ? formatPhone(phone) : null;
+    return phone ? formatGeorgianPhone(phone) : null;
   });
 }
 
@@ -33,10 +36,10 @@ function hhmm(time: string): string {
 export function formatDuration(minutes: number): string {
   if (minutes % 60 !== 0) return `${minutes} minutes`;
   const hours = minutes / 60;
-  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  return plural(hours, 'hour');
 }
 
-export function formatPhone(phone: string): string {
+function formatGeorgianPhone(phone: string): string {
   const parts =
     /^\+995(5\d{2})(\d{2})(\d{2})(\d{2})$/.exec(phone) ??
     /^\+995(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(phone);

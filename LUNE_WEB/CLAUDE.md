@@ -1,6 +1,6 @@
 # Lune web
 
-Angular frontend for Lune, a French bistro in Tbilisi. The backend is `../LUNE_API` (ASP.NET Core, see its CLAUDE.md for the domain rules). Designs are in Figma: https://www.figma.com/design/8rdwmNE3G0lxqQYIUH1DPA (pages: Design system, Guest — desktop & phone, Host, Manager).
+Angular frontend for Lune, a French bistro in Tbilisi. The backend is `../LUNE_API` (ASP.NET Core, see its CLAUDE.md for the domain rules). Designs are in Figma: https://www.figma.com/design/8rdwmNE3G0lxqQYIUH1DPA (pages: Cover, Design system, Guest — desktop & phone, Host, Manager).
 
 Areas: **guest** (public: home, menu, booking in 3 steps, my booking by code, reviews), **staff** (host and manager: login, day sheet, walk-in, tables) and **manager** (menu, tables, settings, staff accounts).
 

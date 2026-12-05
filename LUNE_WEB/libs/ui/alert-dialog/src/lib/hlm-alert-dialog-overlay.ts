@@ -15,7 +15,7 @@ export class HlmAlertDialogOverlay {
   public readonly userClass = input<ClassValue>('', { alias: 'class' });
   protected readonly _computedClass = computed(() =>
     hlm(
-      'data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 isolate bg-foreground/55 duration-100',
+      'isolate bg-foreground/55 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
       this.userClass(),
     ),
   );

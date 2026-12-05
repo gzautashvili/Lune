@@ -4,9 +4,9 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { AuthResponse, LoginRequest } from '@core/api/api.types';
 
-export type StaffRole = 'Host' | 'Manager';
+type StaffRole = 'Host' | 'Manager';
 
-export interface StaffUser {
+interface StaffUser {
   id: string;
   name: string;
   email: string;
@@ -26,11 +26,15 @@ export class AuthService {
     const token = this.token();
     return token ? decodeToken(token) : null;
   });
-  readonly isLoggedIn = computed(() => {
+
+  isLoggedIn(): boolean {
     const user = this.user();
     return user !== null && user.expiresAt > Date.now();
-  });
-  readonly isManager = computed(() => this.isLoggedIn() && this.user()?.role === 'Manager');
+  }
+
+  isManager(): boolean {
+    return this.isLoggedIn() && this.user()?.role === 'Manager';
+  }
 
   accessToken(): string | null {
     return this.isLoggedIn() ? this.token() : null;

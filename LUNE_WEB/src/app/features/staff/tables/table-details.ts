@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -12,14 +12,16 @@ import {
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
+import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmSeparator } from '@spartan-ng/helm/separator';
 import { firstValueFrom } from 'rxjs';
 import type { BookingResponse } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
-import { formatPhone } from '@core/restaurant/restaurant.service';
-import { EditBookingForm } from '@features/staff/day-sheet/edit-booking/edit-booking-form';
-import { RoomNow, type TableNow, hhmm, minutesLabel } from '../room-now';
+import { hhmm } from '@core/time/utc';
+import { formatPhone } from '@shared/phone-input/format-phone';
+import { PluralPipe } from '@shared/plural';
+import { EditBookingForm } from '../edit-booking/edit-booking-form';
+import { RoomNow, type TableNow, minutesLabel } from '../room-now';
 import { ERROR_TOAST } from '@core/toast/error-toast';
 
 type Action = 'seat' | 'complete' | 'no-show';
@@ -40,6 +42,7 @@ const ACTION_DONE: Record<Action, string> = {
     HlmDialogImports,
     HlmSeparator,
     EditBookingForm,
+    PluralPipe,
   ],
   providers: [
     provideIcons({ lucideArmchair, lucideCircleCheck, lucidePencil, lucideUserPlus, lucideUserX }),
@@ -55,7 +58,6 @@ export class TableDetails {
   readonly changed = output();
 
   protected readonly pending = signal(false);
-  private readonly editDialog = viewChild.required<HlmDialog>('editDialog');
   protected readonly editTarget = signal<BookingResponse | null>(null);
 
   protected readonly kind = computed(() => {
@@ -128,11 +130,6 @@ export class TableDetails {
   });
 
   protected readonly hhmm = hhmm;
-
-  protected edit(b: BookingResponse): void {
-    this.editTarget.set(b);
-    this.editDialog().open();
-  }
 
   protected async run(b: BookingResponse, action: Action): Promise<void> {
     this.pending.set(true);
