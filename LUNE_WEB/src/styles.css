@@ -67,6 +67,16 @@
   --color-table-taken: var(--table-taken);
 }
 
+/* Guest pages: 1200px of content (Figma's 12-column grid), 16px gutters on phones, 32px from md. */
+@utility page-container {
+  @apply mx-auto w-full max-w-[calc(75rem+4rem)] px-4 md:px-8;
+}
+
+/* Small uppercase label above section headings ("La carte", "Guests say"). */
+@utility eyebrow {
+  @apply text-xs leading-4 font-semibold tracking-[0.1em] text-wine uppercase;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

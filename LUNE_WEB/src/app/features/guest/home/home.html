@@ -1,0 +1,173 @@
+<!-- Hero -->
+<section aria-labelledby="hero-title" class="page-container pt-6 md:py-16">
+  <div class="grid gap-4 lg:grid-cols-2 lg:gap-6">
+    <div class="flex flex-col justify-center gap-4 lg:gap-6">
+      <p class="eyebrow">French bistro · Old Tbilisi</p>
+      <h1
+        id="hero-title"
+        class="text-[2.5rem] leading-12 tracking-[-0.5px] md:text-[3.5rem] md:leading-15 md:tracking-[-1px]"
+      >
+        A little corner of Paris, under the Tbilisi moon.
+      </h1>
+      <p class="text-base leading-6 text-muted-foreground md:text-lg md:leading-7">
+        <span class="md:hidden">
+          Classic bistro cooking and one warm dining room. Pick your table on the floor plan.
+        </span>
+        <span class="hidden md:inline">
+          Classic bistro cooking, a short wine list and one warm dining room. Choose your table on
+          the floor plan — your booking code is all you need.
+        </span>
+      </p>
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <a hlmBtn size="lg" routerLink="/book">
+          <ng-icon name="lucideCalendar" aria-hidden="true" />
+          Book a table
+        </a>
+        <a hlmBtn size="lg" variant="outline" routerLink="/menu">See the menu</a>
+      </div>
+    </div>
+
+    <!-- Photo: "Brasserie Julien 02" from Wikimedia Commons, CC0 (public domain).
+         https://commons.wikimedia.org/wiki/File:Brasserie_Julien_02.jpg -->
+    <img
+      ngSrc="images/hero-dining-room.jpg"
+      width="1200"
+      height="901"
+      priority
+      alt="A Parisian dining room with velvet banquettes, white tablecloths and bentwood chairs"
+      class="order-first h-55 w-full rounded-2xl bg-muted object-cover lg:order-last lg:h-110"
+    />
+  </div>
+</section>
+
+<!-- Booking facts -->
+<section aria-label="Booking at a glance" class="page-container pt-6 md:pt-0">
+  <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6">
+    @if (facts(); as facts) {
+      @for (fact of facts; track fact.icon) {
+        <li hlmCard class="gap-2 p-3 lg:flex-row lg:items-center lg:gap-3 lg:p-5">
+          <span
+            class="flex shrink-0 text-primary lg:size-10 lg:items-center lg:justify-center lg:rounded-lg lg:bg-accent"
+          >
+            <ng-icon [name]="fact.icon" size="20" aria-hidden="true" />
+          </span>
+          <p class="flex flex-col gap-2 lg:gap-0">
+            <span class="text-sm leading-5 font-semibold">
+              <span class="lg:hidden">{{ fact.shortTitle }}</span>
+              <span class="hidden lg:inline">{{ fact.title }}</span>
+            </span>
+            <span class="text-xs leading-4 text-muted-foreground lg:text-sm lg:leading-5">
+              <span class="lg:hidden">{{ fact.shortDetail }}</span>
+              <span class="hidden lg:inline">{{ fact.detail }}</span>
+            </span>
+          </p>
+        </li>
+      }
+    } @else {
+      @for (i of [1, 2, 3, 4]; track i) {
+        <li class="h-25 animate-pulse rounded-xl bg-muted lg:h-20.5" aria-hidden="true"></li>
+      }
+    }
+  </ul>
+</section>
+
+<!-- Menu preview -->
+<section
+  aria-labelledby="menu-title"
+  class="page-container flex flex-col gap-6 py-6 md:gap-8 md:py-16"
+>
+  <div class="flex items-end justify-between">
+    <div class="flex flex-col gap-2">
+      <p class="hidden eyebrow md:block">La carte</p>
+      <h2
+        id="menu-title"
+        class="text-2xl leading-8 font-medium md:text-[2.5rem] md:leading-12 md:font-normal md:tracking-[-0.5px]"
+      >
+        From our kitchen
+      </h2>
+    </div>
+    <a
+      hlmBtn
+      variant="ghost"
+      routerLink="/menu"
+      class="hidden text-primary hover:text-primary md:inline-flex"
+    >
+      See the full menu
+      <ng-icon name="lucideArrowRight" class="text-foreground" aria-hidden="true" />
+    </a>
+  </div>
+
+  @if (products.error()) {
+    <p class="text-sm text-muted-foreground">The menu couldn’t be loaded. Try again later.</p>
+  } @else {
+    <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      @if (products.hasValue()) {
+        @for (dish of featuredDishes(); track dish.id; let first = $first) {
+          <li [class.max-sm:hidden]="!first">
+            <app-dish-card [dish]="dish" compact [priority]="first" />
+          </li>
+        }
+      } @else {
+        @for (i of [1, 2, 3, 4]; track i) {
+          <li
+            class="h-81 animate-pulse rounded-xl bg-muted"
+            [class.max-sm:hidden]="i > 1"
+            aria-hidden="true"
+          ></li>
+        }
+      }
+    </ul>
+  }
+
+  <a hlmBtn variant="outline" routerLink="/menu" class="w-full md:hidden">
+    See the full menu
+    <ng-icon name="lucideArrowRight" aria-hidden="true" />
+  </a>
+</section>
+
+<!-- Reviews preview (desktop and tablet only, as in the Figma phone frame) -->
+<section aria-labelledby="reviews-title" class="hidden bg-muted md:block">
+  <div class="page-container flex flex-col gap-8 py-16">
+    <div class="flex items-end justify-between">
+      <div class="flex flex-col gap-2">
+        <h2 id="reviews-title" class="font-sans eyebrow">Guests say</h2>
+        @if (summary.value(); as summary) {
+          <p class="flex items-center gap-3">
+            @if (summary.count > 0) {
+              <span class="font-serif text-[2.5rem] leading-12 tracking-[-0.5px]">
+                {{ summary.averageRating | number: '1.1-1' }}
+              </span>
+              <ng-icon name="lucideStar" size="24" class="text-brass" aria-hidden="true" />
+              <span class="sr-only">out of 5</span>
+              <span class="text-sm leading-5 text-foreground/75">
+                from {{ summary.count }} {{ summary.count === 1 ? 'review' : 'reviews' }}
+              </span>
+            } @else {
+              <span class="font-serif text-2xl leading-8">No reviews yet</span>
+            }
+          </p>
+        }
+      </div>
+      <a hlmBtn variant="ghost" routerLink="/reviews" class="text-primary hover:text-primary">
+        Read all reviews
+        <ng-icon name="lucideArrowRight" class="text-foreground" aria-hidden="true" />
+      </a>
+    </div>
+
+    @if (latestReviews.value()?.items; as reviews) {
+      @if (reviews.length > 0) {
+        <ul class="grid gap-6 lg:grid-cols-3">
+          @for (review of reviews; track review.id) {
+            <li><app-review-card [review]="review" /></li>
+          }
+        </ul>
+      }
+    } @else if (latestReviews.isLoading()) {
+      <ul class="grid gap-6 lg:grid-cols-3" aria-hidden="true">
+        @for (i of [1, 2, 3]; track i) {
+          <li class="h-45 animate-pulse rounded-xl bg-card"></li>
+        }
+      </ul>
+    }
+  </div>
+</section>

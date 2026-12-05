@@ -7,11 +7,13 @@ import {
   withViewTransitions,
 } from '@angular/router';
 import { authInterceptor } from '@core/auth/auth.interceptor';
+import { provideSpartanHlm } from '@spartan-ng/helm/utils';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideSpartanHlm(),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     provideRouter(
       routes,

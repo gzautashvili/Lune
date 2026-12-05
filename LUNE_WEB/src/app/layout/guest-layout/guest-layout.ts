@@ -1,13 +1,23 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCalendar, lucideMoon } from '@ng-icons/lucide';
+import { lucideCalendar, lucideMenu, lucideMoon } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmSheetImports } from '@spartan-ng/helm/sheet';
+import { SiteFooter } from './site-footer';
 
 @Component({
   selector: 'app-guest-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon, HlmButton],
-  providers: [provideIcons({ lucideMoon, lucideCalendar })],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    NgIcon,
+    HlmButton,
+    HlmSheetImports,
+    SiteFooter,
+  ],
+  providers: [provideIcons({ lucideMoon, lucideCalendar, lucideMenu })],
   templateUrl: './guest-layout.html',
 })
 export class GuestLayout {

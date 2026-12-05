@@ -1,0 +1,238 @@
+<div class="page-container flex flex-col gap-6 py-6 lg:gap-8 lg:py-12">
+  <!-- Title and search -->
+  <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex flex-col gap-1 lg:gap-2">
+      <p class="eyebrow">La carte</p>
+      <h1 class="text-3xl leading-9 lg:text-[2.5rem] lg:leading-12 lg:tracking-[-0.5px]">Menu</h1>
+    </div>
+
+    <div class="flex items-end gap-2 lg:w-80">
+      <div class="flex flex-1 flex-col gap-2">
+        <label hlmLabel for="menu-search">Search</label>
+        <div class="relative">
+          <ng-icon
+            name="lucideSearch"
+            size="16"
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
+            aria-hidden="true"
+          />
+          <input
+            #searchInput
+            hlmInput
+            id="menu-search"
+            type="search"
+            placeholder="Search dishes…"
+            autocomplete="off"
+            class="pl-9"
+            [value]="search()"
+            (input)="search.set(searchInput.value)"
+          />
+        </div>
+      </div>
+
+      <!-- Phone and tablet: diet and allergen filters in a bottom sheet -->
+      <hlm-sheet side="bottom">
+        <button hlmSheetTrigger hlmBtn variant="outline" size="icon" class="relative lg:hidden">
+          <ng-icon name="lucideSettings2" aria-hidden="true" />
+          <span class="sr-only">
+            Filters{{ activeFilterCount() ? ' (' + activeFilterCount() + ' on)' : '' }}
+          </span>
+          @if (activeFilterCount()) {
+            <span
+              class="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground"
+              aria-hidden="true"
+            >
+              {{ activeFilterCount() }}
+            </span>
+          }
+        </button>
+
+        <hlm-sheet-content
+          *hlmSheetPortal="let ctx"
+          class="max-h-[85dvh] gap-5 overflow-y-auto rounded-t-xl bg-card p-6"
+        >
+          <hlm-sheet-header class="p-0">
+            <h2 hlmSheetTitle class="font-serif text-xl leading-7">Filters</h2>
+          </hlm-sheet-header>
+          <ng-container *ngTemplateOutlet="dietAndAllergens; context: { $implicit: 'sheet' }" />
+          <div class="flex gap-3 pt-2">
+            <button hlmBtn variant="outline" class="flex-1" (click)="clearFilters()">Clear</button>
+            <button hlmBtn class="flex-1" (click)="ctx.close()">
+              Show {{ dishesLabel(dishes()?.length ?? 0) }}
+            </button>
+          </div>
+        </hlm-sheet-content>
+      </hlm-sheet>
+    </div>
+  </div>
+
+  <!-- Phone and tablet: categories as a scrolling row -->
+  @if (categories.value(); as categories) {
+    <div class="-mx-4 [scrollbar-width:none] overflow-x-auto px-4 md:-mx-8 md:px-8 lg:hidden">
+      <hlm-toggle-group
+        type="single"
+        variant="outline"
+        spacing="2"
+        [nullable]="false"
+        [value]="category()"
+        (valueChange)="selectCategory($event)"
+        aria-label="Category"
+      >
+        <button hlmToggleGroupItem [value]="ALL">All</button>
+        @for (item of categories; track item.id) {
+          <button hlmToggleGroupItem [value]="item.id">{{ item.name }}</button>
+        }
+      </hlm-toggle-group>
+    </div>
+  }
+
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Desktop: filter sidebar -->
+    <aside aria-label="Filters" class="hidden lg:col-span-3 lg:block">
+      <div class="lg:sticky lg:top-24">
+        <div hlmCard class="gap-5 p-5">
+          <h2 id="category-label" class="font-sans text-sm leading-5 font-semibold">Category</h2>
+          @if (categories.value(); as categories) {
+            <hlm-toggle-group
+              type="single"
+              orientation="vertical"
+              spacing="1"
+              class="w-full"
+              [nullable]="false"
+              [value]="category()"
+              (valueChange)="selectCategory($event)"
+              aria-labelledby="category-label"
+            >
+              <button
+                hlmToggleGroupItem
+                [value]="ALL"
+                class="h-auto justify-between px-3 py-2 font-normal text-muted-foreground aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-foreground"
+              >
+                All
+                <span
+                  class="text-xs leading-4 font-normal text-muted-foreground in-aria-pressed:text-foreground/75"
+                >
+                  {{ dishes()?.length ?? '' }}
+                </span>
+              </button>
+              @for (item of categories; track item.id) {
+                <button
+                  hlmToggleGroupItem
+                  [value]="item.id"
+                  class="h-auto justify-between px-3 py-2 font-normal text-muted-foreground aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-foreground"
+                >
+                  {{ item.name }}
+                  <span
+                    class="text-xs leading-4 font-normal text-muted-foreground in-aria-pressed:text-foreground/75"
+                  >
+                    {{ countByCategory().get(item.id) ?? 0 }}
+                  </span>
+                </button>
+              }
+            </hlm-toggle-group>
+          }
+          <hlm-separator />
+          <ng-container *ngTemplateOutlet="dietAndAllergens; context: { $implicit: 'sidebar' }" />
+        </div>
+      </div>
+    </aside>
+
+    <!-- Dishes -->
+    <div class="flex flex-col gap-10 lg:col-span-9" [attr.aria-busy]="products.isLoading()">
+      <p class="sr-only" aria-live="polite">
+        @if (dishes() !== null) {
+          {{ dishesLabel(shownCount()) }} shown
+        }
+      </p>
+
+      @if (errorMessage(); as message) {
+        <div hlmCard class="items-start gap-3 p-6">
+          <p class="text-sm">The menu couldn’t be loaded. {{ message }}</p>
+          <button hlmBtn variant="outline" (click)="products.reload(); categories.reload()">
+            Try again
+          </button>
+        </div>
+      } @else if (dishes() === null || !categories.hasValue()) {
+        <ul class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <li class="h-81 animate-pulse rounded-xl bg-muted"></li>
+          }
+        </ul>
+      } @else if (shownCount() === 0) {
+        <div hlmCard class="items-center gap-3 p-10 text-center">
+          <p class="font-serif text-xl leading-7">No dishes match your filters</p>
+          <p class="text-sm text-muted-foreground">Try another search or remove a filter.</p>
+          <button hlmBtn variant="outline" (click)="clearFilters()">Clear filters</button>
+        </div>
+      } @else {
+        @for (section of sections(); track section.category.id) {
+          <section
+            [attr.aria-labelledby]="'section-' + section.category.id"
+            class="flex flex-col gap-4 transition-opacity"
+            [class.opacity-60]="products.isLoading()"
+          >
+            <div class="flex items-center gap-2" [class.max-lg:sr-only]="category() !== ALL">
+              <h2 [id]="'section-' + section.category.id" class="text-2xl leading-8 font-medium">
+                {{ section.category.name }}
+              </h2>
+              <span class="text-sm leading-5 text-muted-foreground">
+                · {{ dishesLabel(section.dishes.length) }}
+              </span>
+            </div>
+            <ul class="grid gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
+              @for (dish of section.dishes; track dish.id) {
+                <li><app-dish-card [dish]="dish" [priority]="eagerDishIds().has(dish.id)" /></li>
+              }
+            </ul>
+          </section>
+        }
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Diet and allergen filters, used in the desktop sidebar and the phone sheet -->
+<ng-template #dietAndAllergens let-place>
+  <fieldset class="flex flex-col gap-5">
+    <legend class="mb-5 text-sm leading-5 font-semibold">Diet</legend>
+    <div class="flex items-center gap-2">
+      <hlm-switch
+        [inputId]="'vegetarian-' + place"
+        [checked]="vegetarian()"
+        (checkedChange)="vegetarian.set($event)"
+      />
+      <label hlmLabel [for]="'vegetarian-' + place">Vegetarian</label>
+    </div>
+    <div class="flex items-center gap-2">
+      <hlm-switch
+        [inputId]="'vegan-' + place"
+        [checked]="vegan()"
+        (checkedChange)="vegan.set($event)"
+      />
+      <label hlmLabel [for]="'vegan-' + place">Vegan</label>
+    </div>
+  </fieldset>
+
+  <hlm-separator />
+
+  <div class="flex flex-col gap-5">
+    <h3 [id]="'allergens-' + place" class="font-sans text-sm leading-5 font-semibold">
+      Hide dishes with
+    </h3>
+    @if (allergens.value(); as allergens) {
+      <hlm-toggle-group
+        type="multiple"
+        variant="outline"
+        spacing="2"
+        class="w-full flex-wrap"
+        [value]="excludedAllergenIds()"
+        (valueChange)="setExcludedAllergens($event)"
+        [attr.aria-labelledby]="'allergens-' + place"
+      >
+        @for (allergen of allergens; track allergen.id) {
+          <button hlmToggleGroupItem [value]="allergen.id">{{ allergen.name }}</button>
+        }
+      </hlm-toggle-group>
+    }
+  </div>
+</ng-template>
