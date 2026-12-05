@@ -1,5 +1,5 @@
 import { CurrencyPipe, NgOptimizedImage } from '@angular/common';
-import { Component, booleanAttribute, computed, input, output, signal } from '@angular/core';
+import { Component, booleanAttribute, computed, input, output, linkedSignal } from '@angular/core';
 import type { ProductResponse } from '@core/api/api.types';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideUtensils } from '@ng-icons/lucide';
@@ -25,9 +25,12 @@ import { HlmCard } from '@spartan-ng/helm/card';
             alt=""
             fill
             [priority]="priority()"
-            sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw"
-            class="object-cover"
+            ngSrcset="250w, 330w, 500w, 960w"
+            sizes="(min-width: 1280px) 27vw, (min-width: 640px) 50vw, 100vw"
+            class="object-cover transition-opacity duration-300 motion-reduce:transition-none"
+            [class.opacity-0]="!imageLoaded()"
             [class.grayscale]="!dish().isAvailable"
+            (load)="imageLoaded.set(true)"
             (error)="imageFailed.set(true)"
           />
         }
@@ -85,7 +88,14 @@ export class DishCard {
   readonly priority = input(false, { transform: booleanAttribute });
   readonly opened = output<void>();
 
-  protected readonly imageFailed = signal(false);
+  protected readonly imageFailed = linkedSignal({
+    source: () => this.dish().imageUrl,
+    computation: () => false,
+  });
+  protected readonly imageLoaded = linkedSignal({
+    source: () => this.dish().imageUrl,
+    computation: () => false,
+  });
 
   protected readonly hasTags = computed(() => {
     const dish = this.dish();

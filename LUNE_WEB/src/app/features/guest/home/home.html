@@ -26,14 +26,19 @@
       </div>
     </div>
 
-    <img
-      ngSrc="images/hero-dining-room.jpg"
-      width="1200"
-      height="901"
-      priority
-      alt="A Parisian dining room with velvet banquettes, white tablecloths and bentwood chairs"
-      class="order-first h-55 w-full rounded-2xl bg-muted object-cover lg:order-last lg:h-110"
-    />
+    <div
+      class="relative order-first h-55 overflow-hidden rounded-2xl bg-muted lg:order-last lg:h-110"
+    >
+      <img
+        ngSrc="images/hero-dining-room.jpg"
+        fill
+        ngSrcset="500w, 960w, 1200w"
+        sizes="(min-width: 1024px) 45vw, 100vw"
+        priority
+        alt="A Parisian dining room with velvet banquettes, white tablecloths and bentwood chairs"
+        class="object-cover"
+      />
+    </div>
   </div>
 </section>
 

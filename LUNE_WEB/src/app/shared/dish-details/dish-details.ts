@@ -1,5 +1,5 @@
 import { CurrencyPipe, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { ProductResponse } from '@core/api/api.types';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -43,8 +43,11 @@ import { HlmSheetDescription, HlmSheetTitle } from '@spartan-ng/helm/sheet';
           [ngSrc]="d.imageUrl"
           alt=""
           fill
-          [sizes]="isSheet ? '100vw' : '30vw'"
-          class="object-cover"
+          ngSrcset="250w, 330w, 500w, 960w"
+          [sizes]="isSheet ? '100vw' : '40vw'"
+          class="object-cover transition-opacity duration-300 motion-reduce:transition-none"
+          [class.opacity-0]="!imageLoaded()"
+          (load)="imageLoaded.set(true)"
           [class.rounded-t-xl]="isSheet"
           [class.grayscale]="!d.isAvailable"
           (error)="imageFailed.set(true)"
@@ -169,6 +172,13 @@ export class DishDetails {
   readonly layout = input<'dialog' | 'sheet'>('dialog');
   readonly closed = output<void>();
 
-  protected readonly imageFailed = signal(false);
+  protected readonly imageFailed = linkedSignal({
+    source: () => this.dish().imageUrl,
+    computation: () => false,
+  });
+  protected readonly imageLoaded = linkedSignal({
+    source: () => this.dish().imageUrl,
+    computation: () => false,
+  });
   protected readonly hasDiet = computed(() => this.dish().isVegetarian || this.dish().isVegan);
 }

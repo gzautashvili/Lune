@@ -10,12 +10,14 @@ import { provideBrnCalendarI18n } from '@spartan-ng/brain/calendar';
 import { provideUtcDateAdapter } from '@spartan-ng/brain/date-time';
 import { authInterceptor } from '@core/auth/auth.interceptor';
 import { provideSpartanHlm } from '@spartan-ng/helm/utils';
+import { provideImages } from '@core/image/image-loader';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideSpartanHlm(),
+    provideImages(),
     provideUtcDateAdapter(),
     provideBrnCalendarI18n({
       firstDayOfWeek: () => 1,
