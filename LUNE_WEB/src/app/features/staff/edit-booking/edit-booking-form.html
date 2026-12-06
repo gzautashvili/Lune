@@ -4,9 +4,9 @@
       <h2 hlmDialogTitle class="font-serif text-xl leading-7 font-medium">Edit booking</h2>
       <p hlmDialogDescription>
         {{ booking().guestName }} · {{ booking().code }} ·
-        {{ bookedToday() ? 'today' : (booking().startsAt | date: 'EEE d MMM' : 'UTC') }}
-        {{ booking().startsAt | date: 'HH:mm' : 'UTC' }} –
-        {{ booking().endsAt | date: 'HH:mm' : 'UTC' }}, Table {{ booking().tableNumber }}
+        {{ bookedToday() ? 'today' : (booking().startsAt | date: 'EEE d MMM') }}
+        {{ booking().startsAt | date: 'HH:mm' }} – {{ booking().endsAt | date: 'HH:mm' }}, Table
+        {{ booking().tableNumber }}
       </p>
     </div>
     <button hlmBtn hlmDialogClose variant="ghost" size="icon" type="button" aria-label="Close">
@@ -29,7 +29,7 @@
         class="relative flex h-10 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm shadow-xs has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
       >
         <ng-icon name="lucideCalendar" size="16" class="text-muted-foreground" aria-hidden="true" />
-        <span aria-hidden="true">{{ dateStart() | date: 'EEE, d MMMM y' : 'UTC' }}</span>
+        <span aria-hidden="true">{{ dateStart() | date: 'EEE, d MMMM y' }}</span>
         <input
           #dateInput
           id="edit-date"
@@ -65,7 +65,7 @@
         @if (timeHint(); as hint) {
           {{ hint }}
         } @else if (endsAt(); as endsAt) {
-          Until {{ endsAt | date: 'HH:mm' : 'UTC' }}
+          Until {{ endsAt | date: 'HH:mm' }}
         }
       </p>
     </div>
@@ -113,7 +113,7 @@
           {{ hint }}
         } @else {
           Free tables for {{ guests() | plural: 'guest' }} at
-          {{ startsAt() | date: 'HH:mm' : 'UTC' }}
+          {{ startsAt() | date: 'HH:mm' }}
         }
       </p>
     </div>

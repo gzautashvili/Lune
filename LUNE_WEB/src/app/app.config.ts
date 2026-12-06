@@ -7,7 +7,7 @@ import {
   withViewTransitions,
 } from '@angular/router';
 import { provideBrnCalendarI18n } from '@spartan-ng/brain/calendar';
-import { provideUtcDateAdapter } from '@spartan-ng/brain/date-time';
+import { provideNativeDateAdapter } from '@spartan-ng/brain/date-time';
 import { authInterceptor } from '@core/auth/auth.interceptor';
 import { provideSpartanHlm } from '@spartan-ng/helm/utils';
 import { provideImages } from '@core/image/image-loader';
@@ -18,15 +18,11 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideSpartanHlm(),
     provideImages(),
-    provideUtcDateAdapter(),
+    provideNativeDateAdapter(),
     provideBrnCalendarI18n({
       firstDayOfWeek: () => 1,
       formatHeader: (month, year) =>
-        new Date(Date.UTC(year, month)).toLocaleDateString('en-GB', {
-          month: 'long',
-          year: 'numeric',
-          timeZone: 'UTC',
-        }),
+        new Date(year, month).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
     }),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     provideRouter(

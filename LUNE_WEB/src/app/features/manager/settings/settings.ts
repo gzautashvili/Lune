@@ -38,6 +38,7 @@ import { serverErrors, toProblemDetails } from '@core/http/problem-details';
 import { FieldError } from '@shared/field-error/field-error';
 import { plural } from '@shared/plural';
 import { RestaurantService, formatDuration } from '@core/restaurant/restaurant.service';
+import { localTimeToUtc, utcTimeToLocal } from '@core/time/local-time';
 
 interface SettingsModel {
   name: string;
@@ -225,8 +226,8 @@ export default class Settings {
       address: m.address.trim(),
       phone: m.phone.trim(),
       email: m.email.trim(),
-      opensAt: `${m.opensAt}:00`,
-      closesAt: `${m.closesAt}:00`,
+      opensAt: `${localTimeToUtc(m.opensAt)}:00`,
+      closesAt: `${localTimeToUtc(m.closesAt)}:00`,
     };
     try {
       await firstValueFrom(this.http.put('/api/manager/settings', request));
@@ -248,8 +249,8 @@ function toModel(s: SettingsResponse): SettingsModel {
     address: s.address,
     phone: s.phone,
     email: s.email,
-    opensAt: s.opensAt.slice(0, 5),
-    closesAt: s.closesAt.slice(0, 5),
+    opensAt: utcTimeToLocal(s.opensAt),
+    closesAt: utcTimeToLocal(s.closesAt),
     bookingDurationMinutes: s.bookingDurationMinutes,
     bookingIntervalMinutes: s.bookingIntervalMinutes,
     minMinutesAhead: s.minMinutesAhead,

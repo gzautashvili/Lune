@@ -21,7 +21,7 @@ import { Stars } from '@shared/stars/stars';
         <span class="text-muted-foreground">
           ·
           <time [attr.datetime]="review().visitedAt">{{
-            review().visitedAt | date: 'd MMM y' : 'UTC'
+            review().visitedAt | date: 'd MMM y'
           }}</time>
         </span>
       </figcaption>

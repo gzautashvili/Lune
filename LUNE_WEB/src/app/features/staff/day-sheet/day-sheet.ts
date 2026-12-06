@@ -34,7 +34,7 @@ import { firstValueFrom } from 'rxjs';
 import type { BookingResponse, BookingStatus, TableResponse } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
-import { addDays, dayStart, utcDate } from '@core/time/utc';
+import { addDays, dayStart, localDate } from '@core/time/local-time';
 import { ERROR_TOAST } from '@core/toast/error-toast';
 import { DatePicker } from '@shared/date-picker/date-picker';
 import { EmptyState } from '@shared/empty-state/empty-state';
@@ -148,7 +148,7 @@ export default class DaySheet {
 
   protected readonly filters = FILTERS;
   protected readonly now = signal(Date.now());
-  protected readonly today = computed(() => utcDate(new Date(this.now())));
+  protected readonly today = computed(() => localDate(this.now()));
   protected readonly day = computed(() => {
     const date = this.date();
     return date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : this.today();

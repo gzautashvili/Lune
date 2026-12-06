@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideInfo } from '@ng-icons/lucide';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
-import { hhmm } from '@core/time/utc';
+import { hhmm } from '@core/time/local-time';
 import type { FloorPlanSpot } from '@shared/floor-plan/floor-plan';
 import { RoomLegend } from '../room-legend';
 import { RoomNow, type TableNow, spotBase } from '../room-now';

@@ -29,7 +29,7 @@ import {
   toProblemDetails,
 } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
-import { hhmm } from '@core/time/utc';
+import { hhmm } from '@core/time/local-time';
 import { FieldError } from '@shared/field-error/field-error';
 import type { FloorPlanSpot } from '@shared/floor-plan/floor-plan';
 import { PluralPipe } from '@shared/plural';

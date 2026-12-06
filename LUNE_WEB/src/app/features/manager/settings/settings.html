@@ -2,9 +2,7 @@
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex flex-col gap-1">
       <h1 class="text-3xl leading-9">Restaurant settings</h1>
-      <p class="text-sm text-muted-foreground">
-        New values apply to new bookings and changes · times are UTC
-      </p>
+      <p class="text-sm text-muted-foreground">New values apply to new bookings and changes</p>
     </div>
     <button hlmBtn type="submit" [disabled]="!canSave()">
       <ng-icon name="lucideCheck" aria-hidden="true" />

@@ -2,7 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type { BookingResponse, TableResponse } from '@core/api/api.types';
 import { RestaurantService, formatDuration } from '@core/restaurant/restaurant.service';
-import { utcDate } from '@core/time/utc';
+import { localDate } from '@core/time/local-time';
 import type { FloorPlanSpot } from '@shared/floor-plan/floor-plan';
 
 const MINUTE = 60_000;
@@ -20,7 +20,7 @@ export class RoomNow {
 
   readonly now = signal(Date.now());
   readonly minute = computed(() => this.now() - (this.now() % MINUTE));
-  private readonly today = computed(() => utcDate(new Date(this.now())));
+  private readonly today = computed(() => localDate(this.now()));
 
   private readonly duration = computed(
     () => this.restaurant.settings.value()?.bookingDurationMinutes ?? null,

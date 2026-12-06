@@ -90,8 +90,9 @@ export class DishCard {
   readonly priority = input(false, { transform: booleanAttribute });
   readonly opened = output<void>();
 
+  private readonly imageUrl = computed(() => this.dish().imageUrl);
   protected readonly image = linkedSignal({
-    source: () => this.dish().imageUrl,
+    source: this.imageUrl,
     computation: (): ImageState => 'loading',
   });
 

@@ -23,7 +23,7 @@ import { BookingDraft } from './booking-draft';
           <ng-icon name="lucideCalendar" size="16" aria-hidden="true" />
           <dt class="flex-1 text-muted-foreground">Date</dt>
           <dd class="font-medium">
-            {{ draft.day() | date: 'EEE, d MMM' : 'UTC' }}
+            {{ draft.day() | date: 'EEE, d MMM' }}
             @if (was().date; as date) {
               <span class="ms-1">(was {{ date }})</span>
             }
@@ -34,7 +34,7 @@ import { BookingDraft } from './booking-draft';
           <dt class="flex-1 text-muted-foreground">Time</dt>
           @if (draft.startsAt(); as startsAt) {
             <dd class="font-medium">
-              {{ startsAt | date: 'HH:mm' : 'UTC' }} – {{ draft.endsAt() | date: 'HH:mm' : 'UTC' }}
+              {{ startsAt | date: 'HH:mm' }} – {{ draft.endsAt() | date: 'HH:mm' }}
               @if (was().time; as time) {
                 <span class="ms-1">(was {{ time }})</span>
               }
@@ -91,7 +91,7 @@ export class BookingSummary {
     const startsAt = this.draft.startsAt();
     const none = { date: '', time: '', guests: '' };
     if (!original) return none;
-    const format = (moment: string, pattern: string) => formatDate(moment, pattern, 'en-US', 'UTC');
+    const format = (moment: string, pattern: string) => formatDate(moment, pattern, 'en-US');
     const date = format(original.startsAt, 'EEE, d MMM');
     const time = format(original.startsAt, 'HH:mm');
     return {
@@ -108,7 +108,7 @@ export class BookingSummary {
     const startsAt = this.draft.startsAt();
     const moved = startsAt !== null && this.draft.changed();
     if (table && startsAt && moved && table.tableId === original.tableId) {
-      const time = formatDate(startsAt, 'HH:mm', 'en-US', 'UTC');
+      const time = formatDate(startsAt, 'HH:mm', 'en-US');
       return `Table ${table.number} is still free at ${time}, so you keep it. Nothing changes until you save.`;
     }
     return `Nothing changes until you save. Your code stays ${original.code}.`;

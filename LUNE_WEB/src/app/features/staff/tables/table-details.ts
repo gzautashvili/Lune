@@ -17,7 +17,7 @@ import { HlmSeparator } from '@spartan-ng/helm/separator';
 import { firstValueFrom } from 'rxjs';
 import type { BookingResponse } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
-import { hhmm } from '@core/time/utc';
+import { hhmm } from '@core/time/local-time';
 import { formatPhone } from '@shared/phone-input/format-phone';
 import { PluralPipe } from '@shared/plural';
 import { EditBookingForm } from '../edit-booking/edit-booking-form';

@@ -1,4 +1,4 @@
-@let dayLabel = dayStart() | date: 'EEEE, d MMMM' : 'UTC';
+@let dayLabel = dayStart() | date: 'EEEE, d MMMM';
 <div class="flex flex-col gap-6">
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex flex-col gap-1.5">
@@ -10,7 +10,7 @@
         <span hlmBadge [variant]="isToday() ? 'default' : 'secondary'">{{ dayBadge() }}</span>
       </div>
       <p class="text-sm text-muted-foreground">
-        {{ dayStart() | date: 'y' : 'UTC' }}
+        {{ dayStart() | date: 'y' }}
         @if (restaurant.openingHours(); as hours) {
           · open {{ hours }}
         }
@@ -114,7 +114,7 @@
         <p class="font-serif text-3xl leading-9">{{ stats().toCome }}</p>
         <p class="text-xs leading-4 text-muted-foreground">
           @if (stats().nextAt; as nextAt) {
-            Next at {{ nextAt | date: 'HH:mm' : 'UTC' }}
+            Next at {{ nextAt | date: 'HH:mm' }}
           } @else if (stats().bookings) {
             No more arrivals
           } @else {
@@ -136,7 +136,7 @@
           @if (!isToday()) {
             All day
           } @else if (free.until; as until) {
-            Until {{ until | date: 'HH:mm' : 'UTC' }}
+            Until {{ until | date: 'HH:mm' }}
           } @else {
             Until closing
           }
@@ -226,7 +226,7 @@
             [attr.data-menu-open]="menuFor() === b.id ? '' : null"
           >
             <td class="py-3 pr-4 pl-6 font-medium whitespace-nowrap">
-              {{ b.startsAt | date: 'HH:mm' : 'UTC' }} – {{ b.endsAt | date: 'HH:mm' : 'UTC' }}
+              {{ b.startsAt | date: 'HH:mm' }} – {{ b.endsAt | date: 'HH:mm' }}
             </td>
             <td class="py-3 pr-4">
               <p class="truncate font-medium">{{ b.guestName }}</p>
@@ -378,8 +378,8 @@
         </div>
         <h2 hlmAlertDialogTitle>Cancel {{ b.guestName }}’s booking?</h2>
         <p hlmAlertDialogDescription class="text-pretty">
-          {{ isToday() ? 'Today' : (b.startsAt | date: 'EEE, d MMM' : 'UTC') }},
-          {{ b.startsAt | date: 'HH:mm' : 'UTC' }} – {{ b.endsAt | date: 'HH:mm' : 'UTC' }} · Table
+          {{ isToday() ? 'Today' : (b.startsAt | date: 'EEE, d MMM') }},
+          {{ b.startsAt | date: 'HH:mm' }} – {{ b.endsAt | date: 'HH:mm' }} · Table
           {{ b.tableNumber }} · {{ b.guests | plural: 'guest' }}. Table {{ b.tableNumber }} will be
           free again. This can’t be undone.
         </p>

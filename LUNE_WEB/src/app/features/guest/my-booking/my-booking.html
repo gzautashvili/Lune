@@ -91,13 +91,12 @@
         <h2 hlmAlertTitle>Booking changed</h2>
         <p hlmAlertDescription class="text-pretty text-status-completed">
           <span class="lg:hidden">
-            See you on {{ b.startsAt | date: 'EEE, d MMM' : 'UTC' }} at
-            {{ b.startsAt | date: 'HH:mm' : 'UTC' }}, Table {{ b.tableNumber }}.
+            See you on {{ b.startsAt | date: 'EEE, d MMM' }} at {{ b.startsAt | date: 'HH:mm' }},
+            Table {{ b.tableNumber }}.
           </span>
           <span class="hidden lg:inline">
-            See you on {{ b.startsAt | date: 'EEEE, d MMMM' : 'UTC' }} at
-            {{ b.startsAt | date: 'HH:mm' : 'UTC' }}, Table {{ b.tableNumber }}. Your code is still
-            {{ b.code }}.
+            See you on {{ b.startsAt | date: 'EEEE, d MMMM' }} at {{ b.startsAt | date: 'HH:mm' }},
+            Table {{ b.tableNumber }}. Your code is still {{ b.code }}.
           </span>
         </p>
       </div>
@@ -123,12 +122,12 @@
         <div class="flex items-start justify-between gap-4">
           <div class="flex flex-col gap-1">
             <h2 id="booking-when" class="text-2xl leading-8 font-medium">
-              <span class="lg:hidden">{{ b.startsAt | date: 'EEE, d MMMM' : 'UTC' }}</span>
-              <span class="hidden lg:inline">{{ b.startsAt | date: 'EEEE, d MMMM' : 'UTC' }}</span>
+              <span class="lg:hidden">{{ b.startsAt | date: 'EEE, d MMMM' }}</span>
+              <span class="hidden lg:inline">{{ b.startsAt | date: 'EEEE, d MMMM' }}</span>
             </h2>
             <p class="text-sm leading-5 text-muted-foreground lg:text-base lg:leading-6">
-              {{ b.startsAt | date: 'HH:mm' : 'UTC' }} – {{ b.endsAt | date: 'HH:mm' : 'UTC' }} ·
-              Table {{ b.tableNumber }} · {{ b.guests | plural: 'guest' }}
+              {{ b.startsAt | date: 'HH:mm' }} – {{ b.endsAt | date: 'HH:mm' }} · Table
+              {{ b.tableNumber }} · {{ b.guests | plural: 'guest' }}
             </p>
           </div>
           <app-status-badge [status]="b.status" class="shrink-0" />
@@ -168,7 +167,7 @@
           <div class="flex justify-between gap-4 lg:flex-col lg:gap-1">
             <dt class="text-muted-foreground lg:text-xs lg:leading-4">Booked</dt>
             <dd class="text-right font-medium lg:text-left">
-              {{ b.createdAt | date: 'd MMM y' : 'UTC' }}
+              {{ b.createdAt | date: 'd MMM y' }}
             </dd>
           </div>
           @if (b.note) {
@@ -203,8 +202,7 @@
                   <span>
                     <span class="hidden lg:inline">You can change</span>
                     <span class="lg:hidden">Change</span> or cancel online until
-                    {{ deadline | date: 'EEE, d MMM' : 'UTC' }} at
-                    {{ deadline | date: 'HH:mm' : 'UTC' }}.
+                    {{ deadline | date: 'EEE, d MMM' }} at {{ deadline | date: 'HH:mm' }}.
                     @if (restaurant.displayPhone(); as phone) {
                       <span class="hidden lg:inline">After that, call {{ phone }}.</span>
                     }
@@ -214,8 +212,7 @@
                 <h2 hlmAlertTitle>Too late to change online</h2>
                 <p hlmAlertDescription class="text-pretty text-status-confirmed">
                   Online changes closed on
-                  {{ deadline | date: 'EEE, d MMM' : 'UTC' }} at
-                  {{ deadline | date: 'HH:mm' : 'UTC' }}.
+                  {{ deadline | date: 'EEE, d MMM' }} at {{ deadline | date: 'HH:mm' }}.
                   @if (restaurant.displayPhone(); as phone) {
                     To change or cancel, call {{ phone }}.
                   }
@@ -269,16 +266,14 @@
             <h2 hlmAlertDialogTitle>Cancel your booking?</h2>
             <p hlmAlertDialogDescription class="text-pretty">
               <span class="sm:hidden">
-                {{ b.startsAt | date: 'EEE, d MMM' : 'UTC' }} at
-                {{ b.startsAt | date: 'HH:mm' : 'UTC' }} · Table {{ b.tableNumber }} ·
-                {{ b.guests | plural: 'guest' }}. The table will go to other guests. This can’t be
-                undone.
+                {{ b.startsAt | date: 'EEE, d MMM' }} at {{ b.startsAt | date: 'HH:mm' }} · Table
+                {{ b.tableNumber }} · {{ b.guests | plural: 'guest' }}. The table will go to other
+                guests. This can’t be undone.
               </span>
               <span class="hidden sm:inline">
-                {{ b.startsAt | date: 'EEEE, d MMMM' : 'UTC' }} at
-                {{ b.startsAt | date: 'HH:mm' : 'UTC' }} · Table {{ b.tableNumber }} ·
-                {{ b.guests | plural: 'guest' }}. The table will go to other guests, and this can’t
-                be undone. You can always book again.
+                {{ b.startsAt | date: 'EEEE, d MMMM' }} at {{ b.startsAt | date: 'HH:mm' }} · Table
+                {{ b.tableNumber }} · {{ b.guests | plural: 'guest' }}. The table will go to other
+                guests, and this can’t be undone. You can always book again.
               </span>
             </p>
           </hlm-alert-dialog-header>

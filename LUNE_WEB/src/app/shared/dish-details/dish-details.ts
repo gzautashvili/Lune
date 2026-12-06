@@ -174,8 +174,9 @@ export class DishDetails {
   readonly layout = input<'dialog' | 'sheet'>('dialog');
   readonly closed = output<void>();
 
+  private readonly imageUrl = computed(() => this.dish().imageUrl);
   protected readonly image = linkedSignal({
-    source: () => this.dish().imageUrl,
+    source: this.imageUrl,
     computation: (): ImageState => 'loading',
   });
   protected readonly hasDiet = computed(() => this.dish().isVegetarian || this.dish().isVegan);

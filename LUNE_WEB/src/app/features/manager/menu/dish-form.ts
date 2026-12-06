@@ -137,8 +137,9 @@ export class DishForm {
       ),
   });
 
+  private readonly imageUrl = computed(() => this.model().imageUrl);
   protected readonly imageFailed = linkedSignal({
-    source: () => this.model().imageUrl,
+    source: this.imageUrl,
     computation: () => false,
   });
 

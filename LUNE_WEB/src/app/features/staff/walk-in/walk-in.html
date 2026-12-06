@@ -2,9 +2,9 @@
   <header class="flex flex-col gap-1">
     <h1 class="text-3xl leading-9">Seat a walk-in</h1>
     <p class="text-sm text-muted-foreground">
-      Now · {{ room.minute() | date: 'HH:mm' : 'UTC' }}
+      Now · {{ room.minute() | date: 'HH:mm' }}
       @if (room.heldUntil(); as heldUntil) {
-        · the table is held until {{ heldUntil | date: 'HH:mm' : 'UTC' }}
+        · the table is held until {{ heldUntil | date: 'HH:mm' }}
       }
     </p>
   </header>

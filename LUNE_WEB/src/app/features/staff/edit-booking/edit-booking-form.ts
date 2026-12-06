@@ -18,7 +18,7 @@ import type {
 } from '@core/api/api.types';
 import { firstProblemMessage, toProblemDetails } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
-import { addDays, addMinutes, dayStart, hhmm, toUtcIso, utcDate } from '@core/time/utc';
+import { addDays, addMinutes, dayStart, hhmm, toUtcIso, localDate } from '@core/time/local-time';
 import { canPickTable } from '@shared/floor-plan/floor-plan';
 import { PluralPipe } from '@shared/plural';
 
@@ -44,9 +44,9 @@ export class EditBookingForm {
   readonly booking = input.required<BookingResponse>();
   readonly done = output();
 
-  protected readonly today = utcDate(new Date());
+  protected readonly today = localDate();
   protected readonly bookedToday = computed(
-    () => this.booking().startsAt.slice(0, 10) === this.today,
+    () => localDate(this.booking().startsAt) === this.today,
   );
   protected readonly lastDate = computed(() => {
     const maxDays = this.restaurant.settings.value()?.maxDaysAhead;
@@ -57,7 +57,7 @@ export class EditBookingForm {
     return Array.from({ length: Math.max(max, this.booking().guests) }, (_, i) => i + 1);
   });
 
-  protected readonly date = linkedSignal(() => this.booking().startsAt.slice(0, 10));
+  protected readonly date = linkedSignal(() => localDate(this.booking().startsAt));
   protected readonly dateStart = computed(() => dayStart(this.date()));
   protected readonly guests = linkedSignal(() => this.booking().guests);
 

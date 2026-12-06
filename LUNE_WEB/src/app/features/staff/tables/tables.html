@@ -2,7 +2,7 @@
   <header class="flex flex-col gap-1">
     <h1 class="text-3xl leading-9">Tables</h1>
     <p class="text-sm text-muted-foreground">
-      Now · {{ room.minute() | date: 'HH:mm' : 'UTC' }} · updates every minute
+      Now · {{ room.minute() | date: 'HH:mm' }} · updates every minute
       @if (room.loaded()) {
         · {{ summary().seated }} seated, {{ summary().booked }} booked within
         {{ room.durationLong() ?? 'the booking time' }}, {{ summary().free }} free

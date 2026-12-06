@@ -94,7 +94,7 @@ export default class Details {
     const table = this.draft.table();
     if (!startsAt || !table) return '';
     return [
-      formatDate(startsAt, 'EEE, d MMM · HH:mm', 'en-US', 'UTC'),
+      formatDate(startsAt, 'EEE, d MMM · HH:mm', 'en-US'),
       plural(this.draft.guests(), 'guest'),
       `Table ${table.number}`,
     ].join(' · ');

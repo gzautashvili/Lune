@@ -41,7 +41,7 @@ Path aliases: `@core/*`, `@shared/*`, `@layout/*`, `@features/*`.
 - API errors are `ProblemDetails` (`ValidationProblemDetails` with `errors` for 400). Use `toProblemDetails` / `problemMessage` from `core/http`.
 - Auth: only staff log in. The JWT is kept in `localStorage`; `AuthService` exposes `user`, `isLoggedIn`, `isManager` as signals. Guards are `canMatch` functions (`staffGuard`, `managerGuard`, `guestOnlyGuard`). A 401 on an authenticated request logs out.
 - Guests use their booking code (`LN-XXXX`) for "my booking" and reviews — never an account.
-- Times: the API works in UTC. Display times in UTC (`date:'HH:mm':'UTC'`) and send UTC ISO strings (`2026-12-05T20:00:00Z`).
+- Times: the API works in UTC. Display times in the browser's timezone (`date:'HH:mm'`, helpers in `core/time/local-time.ts`) and send UTC ISO strings (`2026-12-05T20:00:00Z`). Day strings (`YYYY-MM-DD`) are local days.
 - Prices are shown with `$`.
 - Theme tokens live in `src/styles.css` (Figma colours): shadcn tokens plus `wine`, `brass`, `status-*` and `table-*` colours (`text-wine`, `bg-status-seated`, `bg-table-free`, ...). Headings use `font-serif` (Playfair), body `font-sans` (DM Sans).
 - Icons: `NgIcon` + `provideIcons({ lucideX })` in the component that uses them; decorative icons get `aria-hidden="true"`.

@@ -14,12 +14,10 @@
       <h1 id="confirmed-title" class="text-3xl leading-9">Your table is booked</h1>
       @if (booking.value(); as booking) {
         <p class="text-sm leading-5 text-muted-foreground md:text-base md:leading-6">
-          <span class="md:hidden">{{ booking.startsAt | date: 'EEE, d MMM' : 'UTC' }}</span>
-          <span class="hidden md:inline">{{
-            booking.startsAt | date: 'EEEE, d MMMM' : 'UTC'
-          }}</span>
-          · {{ booking.startsAt | date: 'HH:mm' : 'UTC'
-          }}<span class="hidden md:inline"> – {{ booking.endsAt | date: 'HH:mm' : 'UTC' }}</span> ·
+          <span class="md:hidden">{{ booking.startsAt | date: 'EEE, d MMM' }}</span>
+          <span class="hidden md:inline">{{ booking.startsAt | date: 'EEEE, d MMMM' }}</span>
+          · {{ booking.startsAt | date: 'HH:mm'
+          }}<span class="hidden md:inline"> – {{ booking.endsAt | date: 'HH:mm' }}</span> ·
           {{ booking.guests | plural: 'guest' }} · Table
           {{ booking.tableNumber }}
         </p>
